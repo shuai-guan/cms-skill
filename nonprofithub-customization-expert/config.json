@@ -1,0 +1,54 @@
+{
+  "packageName": "nonprofithub-customization-expert",
+  "version": "2.0.11",
+  "releaseDate": "2026-12-10",
+  "binary": "nphub",
+  "runtime": "go",
+  "platformSupport": {
+    "default": "lightning",
+    "supported": ["lightning"],
+    "databaseDialect": "sqlserver"
+  },
+  "executionMode": "msapi",
+  "distribution": "local-archive-only",
+  "javaFormatter": {
+    "name": "nphub-go-layout",
+    "version": "1",
+    "style": "lightweight",
+    "indentSpaces": 4,
+    "runtime": "builtin-go",
+    "publishBlocking": false
+  },
+  "projectLayout": {
+    "schemaVersion": "nphub-project-layout/v2",
+    "registryPath": "docs/project-layout.json",
+    "clientScriptsPath": "frontend/scripts",
+    "doctorReadOnly": true,
+    "commands": ["init project-layout", "doctor project-layout"]
+  },
+  "projectOutputs": {
+    "schemaVersion": "nphub-project-outputs/v1",
+    "root": "outputs",
+    "fixedTemplates": false,
+    "fixedFiles": ["README.md", "00-output-index.md", "output-manifest.json"],
+    "kinds": ["document", "tool", "data-package", "deployment-package", "training-package", "integration-package", "other"],
+    "commands": ["init project-outputs", "doctor project-outputs"]
+  },
+  "testGovernance": {
+    "schemaVersion": "nphub-test-governance/v1",
+    "advisory": true,
+    "blocking": false,
+    "humanDecisionRequired": true,
+    "commands": ["init test-governance", "advise testing", "decide testing", "record testing", "doctor test-governance"]
+  },
+  "metadataService": {
+    "skillConfigFile": "nphub-cli.config.json",
+    "env": "NPH_METADATA_SERVICE_URL",
+    "tokenEnv": "NPH_METADATA_ACCESS_TOKEN",
+    "projectConfigKeys": ["metadataService.url", "metadataServiceUrl", "metadata_service_url"]
+  },
+  "metadataServiceCompatibility": {
+    "minimumServerVersion": "1.0.0",
+    "matrixFile": "capability-matrix.json"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "nphub-capability-matrix/v2",
+  "packageVersion": "2.0.3",
+  "defaultExecutionMode": "msapi",
+  "minimumMetadataServiceVersion": "1.0.0",
+  "unavailableInIris": [
+    {
+      "domain": "api-registrars",
+      "reason": "tp_sys_register_api and external API registrar runtime endpoints are absent in IRIS setup-svc/api-svc.",
+      "policy": "fail-closed"
+    },
+    {
+      "domain": "object-views-contract2",
+      "reason": "tp_sys_object_view_order preference tables are absent in IRIS api-svc; Contract-1 views are authoritative.",
+      "policy": "fail-closed"
+    },
+    {
+      "domain": "horizontal-ui",
+      "reason": "IRIS exclusively delivers Vue 2 Lightning web applications.",
+      "policy": "not-applicable"
+    }
+  ],
+  "minimumByCapability": [
+    {"capability": "msapi.kernel.applyDriftGuard", "domains": ["all"], "minimumMetadataServiceVersion": "1.0.0"},
+    {"capability": "msapi.fields.sqlServerFormulaAndRelevance", "domains": ["fields"], "minimumMetadataServiceVersion": "1.0.0"},
+    {"capability": "msapi.fields.optionLifecycle", "domains": ["fields"], "minimumMetadataServiceVersion": "1.0.0"},
+    {"capability": "msapi.fields.systemAdministratorInvariant", "domains": ["fields"], "minimumMetadataServiceVersion": "1.0.0"},
+    {"capability": "msapi.layouts.autoDesignAndCustomPage", "domains": ["layouts"], "minimumMetadataServiceVersion": "1.0.0"},
+    {"capability": "msapi.roles.closureAndMove", "domains": ["roles"], "minimumMetadataServiceVersion": "1.0.0"},
+    {"capability": "msapi.publicGroups.cycleGuard", "domains": ["public-groups"], "minimumMetadataServiceVersion": "1.0.0"},
+    {"capability": "msapi.queues.canonicalLifecycle", "domains": ["queues"], "minimumMetadataServiceVersion": "1.0.0"},
+    {"capability": "msapi.workflowActions.canonicalLifecycle", "domains": ["workflows", "workflow-tasks", "workflow-email-alerts", "workflow-field-updates"], "minimumMetadataServiceVersion": "1.0.0"},
+    {"capability": "msapi.dupeCatchers.ownedRules", "domains": ["dupe-catchers"], "minimumMetadataServiceVersion": "1.0.0"},
+    {"capability": "msapi.analytics.safePersistence", "domains": ["reports", "dashboards"], "minimumMetadataServiceVersion": "1.0.0"},
+    {"capability": "msapi.businessData.streamingBulkAndIndexEvents", "domains": ["dataBulk", "dataIndex"], "minimumMetadataServiceVersion": "1.0.0"}
+  ]
+}

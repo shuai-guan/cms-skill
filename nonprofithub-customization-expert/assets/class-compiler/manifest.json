@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "2.0.0",
+  "platform": "nonprofithub-iris",
+  "javaRelease": "21",
+  "libraries": [
+    {
+      "name": "iris-highcode-sdk.jar",
+      "relativePath": "lib/iris-highcode-sdk.jar",
+      "sizeBytes": 18499,
+      "sha256": "fac8b935d98ae25c800f9dc84ca5cb007ff9195595715494ee36e81fe947b6ca",
+      "packages": [
+        "com.nonprofithub.core.cls",
+        "com.nonprofithub.core.cls.functions",
+        "com.nonprofithub.core.cls.fag",
+        "com.nonprofithub.core.trigger",
+        "com.nonprofithub.core.cls.ccpeak",
+        "com.nonprofithub.core.service",
+        "com.nonprofithub.core.utils",
+        "com.nonprofithub.cclog",
+        "com.g3cloud.common",
+        "com.g3cloud.platform.object",
+        "com.g3cloud.platform.publik.service",
+        "com.g3cloud.platform.develop",
+        "com.g3cloud.syseg.servicecore"
+      ]
+    }
+  ]
+}
