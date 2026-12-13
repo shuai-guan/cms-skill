@@ -1,9 +1,10 @@
 {
   "schemaVersion": "nphub-capability-matrix/v2",
-  "packageVersion": "2.0.3",
+  "packageVersion": "2.0.17",
   "defaultExecutionMode": "msapi",
   "minimumMetadataServiceVersion": "1.0.0",
   "unavailableInIris": [
+    {"domain": "jsp", "reason": "Excluded from the IRIS CLI scope.", "policy": "not-applicable"},
     {
       "domain": "api-registrars",
       "reason": "tp_sys_register_api and external API registrar runtime endpoints are absent in IRIS setup-svc/api-svc.",
@@ -20,6 +21,80 @@
       "policy": "not-applicable"
     }
   ],
+  "commandCatalog": "nphub domains",
+  "resourcesByProvider": {
+    "msapi": [
+      "objects",
+      "fields",
+      "global-select-lists",
+      "field-dependencies",
+      "lookup-filters",
+      "field-tracking",
+      "validation-rules",
+      "dupe-catchers",
+      "record-types",
+      "layouts",
+      "compact-layouts",
+      "search-layouts",
+      "object-views",
+      "custom-settings",
+      "applications",
+      "menus",
+      "buttons",
+      "mobile-settings",
+      "feed-tracking",
+      "profiles",
+      "permissions",
+      "permission-sets",
+      "roles",
+      "public-groups",
+      "queues",
+      "sharing-rules",
+      "market-seas",
+      "workflows",
+      "workflow-tasks",
+      "workflow-email-alerts",
+      "workflow-field-updates",
+      "approval-processes",
+      "email-templates",
+      "reports",
+      "report-folders",
+      "dashboards",
+      "dashboard-folders",
+      "detail-page-reports",
+      "fiscal-years",
+      "currencies",
+      "areas",
+      "single-sign-ons",
+      "identity-providers",
+      "dataIndex",
+      "dataBulk"
+    ],
+    "api-svc": [
+      "openapi"
+    ],
+    "setup-svc": [
+      "classes",
+      "triggers",
+      "timer",
+      "scheduleJob",
+      "user"
+    ],
+    "devconsole-svc": [
+      "pagecomponent",
+      "customPage",
+      "script",
+      "html",
+      "staticResource",
+      "systemLog"
+    ],
+    "local": [
+      "project-layout",
+      "project-outputs",
+      "test-governance"
+    ]
+  },
+  "featureFlags": {"dataBulk": "bulkEnabled", "dataIndex": "indexEnabled"},
   "minimumByCapability": [
     {"capability": "msapi.kernel.applyDriftGuard", "domains": ["all"], "minimumMetadataServiceVersion": "1.0.0"},
     {"capability": "msapi.fields.sqlServerFormulaAndRelevance", "domains": ["fields"], "minimumMetadataServiceVersion": "1.0.0"},

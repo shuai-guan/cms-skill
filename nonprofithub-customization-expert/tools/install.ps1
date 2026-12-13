@@ -5,6 +5,12 @@ if ($SkillRoot.Contains("%") -or $SkillRoot.Contains("`n")) {
     throw "Skill path must not contain '%' or newline characters."
 }
 
+$Config = Get-Content -LiteralPath (Join-Path $SkillRoot "config.json") -Raw | ConvertFrom-Json
+$Actual = & (Join-Path $ScriptDir "bin\nphub.cmd") --version
+if ($LASTEXITCODE -ne 0 -or -not $Config.version -or $Actual -ne "nphub $($Config.version)") {
+    throw "Package version mismatch or missing native executable."
+}
+
 $TargetDir = Join-Path $env:LOCALAPPDATA "NonprofitHub\bin"
 New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
 $LauncherCmd = Join-Path $TargetDir "nphub.cmd"

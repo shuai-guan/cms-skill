@@ -1,23 +1,31 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/usr/bin/env sh
+set -eu
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SKILL_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+SCRIPT_DIR="$(CDPATH= cd "$(dirname "$0")" && pwd)"
+SKILL_ROOT="$(CDPATH= cd "${SCRIPT_DIR}/.." && pwd)"
 INSTALL_BIN_DIR="${HOME}/.local/bin"
 LAUNCHER_PATH="${INSTALL_BIN_DIR}/nphub"
 MANAGED_MARKER="# managed-by: nonprofithub-customization-expert"
 
+version=$(awk -F '"' '$2 == "version" {print $4; exit}' "$SKILL_ROOT/config.json")
+actual=$(sh "$SCRIPT_DIR/bin/nphub" --version)
+if [ -z "$version" ] || [ "$actual" != "nphub $version" ]; then
+  echo "Package version mismatch: expected nphub $version, found $actual" >&2
+  exit 1
+fi
 mkdir -p "${INSTALL_BIN_DIR}"
-if [ -e "${LAUNCHER_PATH}" ] && ! grep -q "${MANAGED_MARKER}" "${LAUNCHER_PATH}" 2>/dev/null; then
+if [ -L "$LAUNCHER_PATH" ] || { [ -e "${LAUNCHER_PATH}" ] && ! grep -Fxq "${MANAGED_MARKER}" "${LAUNCHER_PATH}" 2>/dev/null; }; then
   echo "Error: existing unmanaged binary at ${LAUNCHER_PATH}; refusing to overwrite." >&2
   exit 1
 fi
 
+quoted_root=$(printf '%s' "$SKILL_ROOT" | sed "s/'/'\\\\''/g")
 cat > "${LAUNCHER_PATH}" <<EOF
 #!/usr/bin/env sh
 ${MANAGED_MARKER}
-export NPH_SKILL_ROOT="\${NPH_SKILL_ROOT:-${SKILL_ROOT}}"
-exec "${SCRIPT_DIR}/bin/nphub" "\$@"
+root='$quoted_root'
+export NPH_SKILL_ROOT="\${NPH_SKILL_ROOT:-\$root}"
+exec "\$root/tools/bin/nphub" "\$@"
 EOF
 chmod +x "${LAUNCHER_PATH}" "${SCRIPT_DIR}/bin/nphub"
 

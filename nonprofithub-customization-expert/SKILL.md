@@ -1,11 +1,23 @@
 ---
 name: nonprofithub-customization-expert
-description: "Configure GlobalRefuge IRIS / CMS, move selected metadata between environments with change sets, create saved CMS Analytics reports, and import attached CSV or XLSX files through Setup with business rules enabled. Use MetadataService for low-code changes and change sets, CMS report MCP tools for reports, and OpenAPI for business records. Supports dataBulk, SQL Server dataIndex, DevConsole assets, offline Java development, and Java tests with shared fixtures."
+description: "Configure GlobalRefuge IRIS / CMS, move selected metadata between environments with change sets, save conversational business reports such as Case Note exclusively through the IRIS Report Web dataset workflow, and import attached CSV or XLSX files through Setup. Use MetadataService for low-code changes and change sets and OpenAPI for business records. Supports dataBulk, SQL Server dataIndex, DevConsole assets, offline Java development, and Java tests with shared fixtures."
 metadata:
-  version: "2.0.14"
+  version: "2.0.17"
 ---
 
-# NonprofitHub IRIS / CMS Customization Expert Skill (`v2.0.14`)
+# NonprofitHub IRIS / CMS Customization Expert Skill (`v2.0.17`)
+
+Release `2.0.17` aligns scoped metadata writes with the matching service and MCP tools. Verify each changed relationship after apply. Keep existing environment profiles outside the distribution.
+
+- Update object and field grants using an explicit principal type, principal ID and object ID. Verify omitted grants remain unchanged.
+- Read the dependency and its options before replacing mappings. Submit the entire desired matrix. Tracking selections replace user-managed fields only on the specified object.
+- Create the page layout first, then assign the returned layout ID to selected profiles and record types. Never infer broad assignment from omitted inputs.
+- Update one search section at a time. Verify ordered fields and preservation of other sections.
+- Check application tabs, default tab and selected profiles. Create approval processes inactive, verify each approver and step order, then activate only when requested.
+
+Release `2.0.16` requires the IRIS Report Web dataset workflow for conversational business reports and keeps the request pending if that route is unavailable.
+
+Release `2.0.15` supports direct HTTP for change sets when the selected profile sets `allowInsecureHttp: true` and declares `metadataServiceUrl`. The change set command selects each endpoint's credentials through its own `--env` and sends that profile's organization as a gateway routing hint.
 
 Release `2.0.14` supports independently configured named environments. Use `NPH_ENV` or the `use` setting to select a profile, and see `nphub doc config devguide` for profile credential references and `allowInsecureHttp`.
 
@@ -32,19 +44,43 @@ Primary platform architecture: **Lightning-native microservice stack** (`main-sv
 ## 1. Provider Resolution, Execution Mode & Doctor Gates
 
 1. **Execution Mode Precedence (`executionMode`)**:
-   - Resolved in strict order: `NPH_EXECUTION_MODE` environment variable -> active environment `executionMode` / `execution_mode` in `nphub-cli.config.json` -> skill package default (`msapi`).
-   - Supported values: `msapi` (canonical MetadataService control plane), `auto`, and `uiapi` (only for verified setup-svc/devconsole-svc adapter routes).
-   - `auto` performs a read-only `GET /metadata/v1/capabilities` probe when `metadataService.url` (or `NPH_METADATA_SERVICE_URL`) is configured, selecting `msapi` on success; if `metadataService` is configured yet unreachable, unauthorized, or version-incompatible (`minimumByCapability` check in `capability-matrix.json`), `nphub` **fails closed immediately** and never silently downgrades to `uiapi`.
-   - `msapi` provides durable server-side `plan`, `apply` (with `beforeStateHash` drift detection), `changes` ledger inspection, and transactional `rollback`. `uiapi` invokes target service endpoints directly without a server-side ledger or rollback guarantee — never treat `uiapi` manual compensation as an `msapi` rollback.
-   - In `capability-matrix.json`, `adapter` indicates a verified `uiapi` channel exists, whereas `requires_adapter` means `uiapi` must fail closed before network transmission and cannot bypass provider boundaries.
+   - The CLI supports `msapi` and `auto` for metadata. Use the selected project's `metadataServiceUrl`. Keep Setup, DevConsole and OpenAPI on their dedicated providers.
+   - The offline catalog lists commands. Check `nphub capabilities msapi <projectPath>` for available domains and feature flags. A missing service version is reported as unknown. Check explicit feature flags. The CLI requires enabled bulk or index capabilities for writes and checks the ledger and target domain before metadata apply or rollback. Stop when the service cannot confirm support. Apply requires a planned record and rollback requires an applied operation. Reconcile any drift or incomplete history before attempting another change.
+   - For OpenAPI writes, report failed and unconfirmed row numbers separately. Check existing records after uncertain outcomes. Never repeat an entire partially successful request.
+   - Keep the retry journal beside the original bulk summary. A pending or unconfirmed retry requires reconciliation with the tenant. A submitted retry has its own job ID. Copying the summary alone loses local duplicate protection.
+   - Use `nphub domains` for resource actions and `capability-matrix.json` for provider membership. Exclude JSP from IRIS. When a reference example names an action absent from the catalog, inspect the domain and use a supported operation before continuing.
 
 2. **Mandatory Pre-Flight Doctor & Credential Hygiene**:
-   - Run `tools/bin/nphub --version`, `tools/bin/nphub doctor platform <projectPath>`, and `tools/bin/nphub doctor provider <projectPath>` before the first write or after switching environments. The output reports the active provider, selection reason, safety tier, and target `metadata-svc` / `setup-svc` compatibility.
-   - Service URL resolution: `NPH_METADATA_SERVICE_URL` -> active environment `metadataService.url` in `nphub-cli.config.json`. Non-interactive runs must never guess or fall back to `localhost` for remote environments.
-   - Access token resolution: `NPH_METADATA_ACCESS_TOKEN`, profile `accessToken`, then exchange via `<openApiUrl>/api/cauth/token`. A Connected Application profile uses `username`, `orgId`, `clientId`, the application SecretKey, and the user's Security Token. The CLI keeps the acquired token in memory and, where exchange credentials are configured, refreshes once after an authentication failure before retrying the request. Exchange errors identify the failure stage without printing credentials.
+   - Run `tools/bin/nphub --version`, `tools/bin/nphub doctor platform <projectPath>`, and `tools/bin/nphub doctor provider <projectPath>` before the first write or after switching environments. Inspect activeEnv, authenticated, identity.orgId, providerDoctor.healthy and versionStatus. The metadata probe alone cannot verify Setup or DevConsole. Use a read on the intended service before writing.
+   - An explicit project path selects its nphub-cli.config.json and active service endpoints. Keep environment credentials outside the repository.
+   - Access token resolution: `NPH_METADATA_ACCESS_TOKEN`, profile `accessToken`, then exchange via `<openApiUrl>/api/cauth/token`. A Connected Application profile uses `username`, `orgId`, `clientId`, the application SecretKey, and the user's Security Token. The CLI keeps the acquired token in memory and, where exchange credentials are configured, refreshes once on HTTP 401 or an explicit OpenAPI gateway login rejection (10002 with a false result and no data). Redirects and ambiguous transport errors require verification. Exchange errors identify the failure stage without printing credentials.
    - Never commit bearer tokens, passwords, HMAC keys, client secrets, or live tenant customer records into project files, specs, or skill deliverables.
 
 ---
+
+### Choosing the right interface
+
+Use `nphub domain <resource>` and `nphub doc <resource> devguide` for CLI actions. Inspect MCP `tools/list` for the active deployment. The shared metadata surface covers 43 domains plus dataBulk and dataIndex. Java classes, triggers and timers use the Setup CLI. Use the configured report workflow for conversational business reports.
+
+| Task | CLI | MCP |
+| --- | --- | --- |
+| Check available features | `nphub capabilities msapi .` | `list_metadata_capabilities` |
+| Inspect a field option revision | `nphub option-detail fields . <fieldId>` | `fields_list_options` with `field_id` |
+| Inspect dashboard dependencies | `nphub runtime dashboards . <dashboardId>` | `dashboards_runtime_visible` with `dashboard_id` |
+| Check index deletion history | `nphub events dataIndex . <indexId>` | `list_data_index_delete_events` with `index_id` |
+| Check a reviewed change | `nphub operation msapi . <operationId>` | `get_operation` with `operation_id` |
+
+Use the exact identifiers returned by the selected service. Keep one channel for a write. If the result is unclear, read back the operation or record before considering another submission. A plan ID confirms planning only. For bulk submissions, a job ID confirms acceptance only. Inspect job status and failed rows before reporting success.
+
+### Compatibility and diagnostics
+
+Use `nphub get config PROJECT` to verify the resolved file and active profile. Switch with `nphub use config ENV PROJECT`, then read back the same project. A pinned `NPH_ENV` takes precedence over the saved selection. Do not combine different project and explicit configuration paths.
+
+For metadata shortcuts, create a plan and inspect it before applying. Object deletion means `soft-delete`. Use `assign permission-sets` with a permission set ID and a nonempty `userIds` array. Compact layout assignment requires an object and an explicit main layout or complete record type override list. Tracking clear targets one object or verified record IDs. Pool enable and disable only update an existing activation flag. If capability discovery rejects a new operation, stop and update the metadata service. Discard plans compiled with the old shortcuts.
+
+Use canonical commands in new instructions. Historical `writeSchema`, `retryFailed`, `planDelete`, `approveDelete`, `deleteEvents`, `rollbackPlan` and `page-query` resolve in either action order for the matching resource. The old `baseUrl` and `accessToken` configuration is limited to metadata. Use named profiles for Setup, OpenAPI and DevConsole. Conflicting config paths or parameter aliases require correction.
+
+For a failure, report the selected environment, service, command or tool, HTTP status or RPC error, business code and the last verified outcome. Omit credentials and raw request bodies. A CLI argument error or MCP -32602 calls for checking the command schema. A 401 calls for checking authentication, and a 403 calls for checking the selected identity and permissions. A 409 calls for reviewing current state and dependencies. After a timeout or 5xx response, reconcile any write before retrying. Avoid claiming a format mismatch without a specific rejected field or request shape.
 
 ## 2. Global & Portable CLI Installation (macOS / Linux / Windows)
 
@@ -78,7 +114,7 @@ nphub doc list
 
 ## 3. Progressive Offline Documentation & Bidirectional Command Grammar
 
-All 85 documentation modules (176 Markdown reference files across `methodology/*`, `platform/*`, and `playbooks/*`) and the 2-tier domain catalog are compiled directly into `nphub`. Zero network access or credentials are needed to inspect them.
+The embedded documentation modules (across `methodology/*`, `platform/*`, and `playbooks/*`) and the 2-tier domain catalog are compiled directly into `nphub`. Zero network access or credentials are needed to inspect them.
 
 ```bash
 tools/bin/nphub doc
@@ -182,8 +218,8 @@ All low-code mutations follow **`capabilities / candidates / detail -> plan -> r
    - **Never submit** `closure` rows, `gap`, `level`/`currentlevel`, row IDs, role-backed `tp_sys_group` IDs, or audit columns. Read `nphub doc role devguide`.
 3. **Queues (`queue`), Profiles (`profile`), Permissions & Sharing**:
    - `queue`: supports `user`, `role`, and `roleAndSubordinates` members plus bound object assignments and auto-maintained queue list views (`tp_sys_view`); deleting a queue or detaching an object while business records remain owned by that queue is blocked (`queues :delete-impact`) until ownership is transferred.
-   - `profile`: standard creation MUST clone from a real readback `copyFromProfileId` / `copyFromId` (use mutually exclusive `blank=true` only when an empty zero-permission template is explicitly required). `update` modifies states **only on existing `tp_sys_profile_infoset` IDs** belonging to the target profile and never backfills missing rows or accepts legacy UI strings. Inspect missing permission rows with `nphub audit profile` and remediate via `nphub repair profile`. Deleting `aaa000001` or any profile assigned in `tp_sys_user.profile_id` is hard-blocked.
-   - `user`: direct `setup-svc` `/api/usermange/*` administration exposing all 11 operations (`list`, `views`, `newInfo`, `editInfo`, `detail`, `create`, `update`, `deactivate`/`delete`, `resetPassword`, `unlock`, `unbindMfa`, `sendEmail`). Deleting a user always executes non-destructive **deactivation**, never physical row deletion.
+   - `profile`: standard creation MUST clone from a real readback `copyFromProfileId` / `copyFromId` (use mutually exclusive `blank=true` only when an empty zero-permission template is explicitly required). `update` modifies states only on existing permission rows belonging to the target profile (`tp_sys_profile_infoset` or `tp_sys_profile_field`). Partial object updates preserve omitted flags. System entries require both a permission row ID and an enabled state. The service never backfills missing rows or accepts legacy UI strings. Inspect missing permission rows with `nphub audit profile` and remediate via `nphub repair profile`. Deleting `aaa000001` or any profile assigned in `tp_sys_user.profile_id` is hard-blocked.
+   - `user`: direct `setup-svc` `/api/usermange/*` administration exposing all 12 operations (`get`, `views`, `addForm`, `editForm`, `detail`, `create`, `update`, `deactivate`, `resetPassword`, `unlock`, `unbindMfa`, `sendEmail`). Deleting a user always executes non-destructive **deactivation**, never physical row deletion.
 4. **Company Settings (`currency`, `fiscalYear`, `area`, `singleSignOn`, `identityProvider`, `marketSea`)**:
    - `currency`: manages active/inactive fixed currencies, fixed exchange rates (corporate currency rate locked to `1`), advanced multi-currency toggle, `yyyy-MM-dd` dated exchange rates (`tp_sys_currency_adv`, default row `is_default=1` protected from deletion), and high-risk corporate currency switching (`change-corporate`, which requires explicit pre-calculated `rates[]` and optional `datedRates[]` rather than opaque dynamic SQL).
    - `fiscalYear`: manages fiscal years (`tp_sys_fiscalyear`, numeric year name, non-overlapping date ranges) and nested `quarters[]` (`tp_sys_fiscalquarter`, bounded within parent year and mutually non-overlapping), including `createQuarter` / `deleteQuarter` shortcuts.
@@ -208,7 +244,7 @@ All low-code mutations follow **`capabilities / candidates / detail -> plan -> r
 3. **Validation Rules (`validationRule`), Dupe Catcher (`dupeCatcher`), Workflows (`workflow*`), Approvals & Email Templates**:
    - `validationRule`: uses verified `setup-svc` validation functions (`ISNULL`, logical/comparison/math/string operators — never unverified `ISBLANK` or `PRECISE*` UI placeholders) plus `$User.id`, `$User.name`, role/profile attributes, and dynamic `$User.<schemefieldName>` fields. Before creating a plan, `nphub` fetches target object + `$User` field metadata and compiles the formula offline via `com.nonprofithub.core.cls.CCInvoker` in `iris-highcode-sdk.jar`, rejecting invalid expressions before any plan is persisted.
    - `dupeCatcher`: strictly separates scope `conditions` (`tp_sys_condition`) from AND-combined duplicate matching `rules` (`tp_sys_dupecatcherule`: `exact`, `contains`, `firstNletters`, `lastNletters`). Rule mutations (`detail-rule`, `create-rule`, `update-rule`, `delete-rule`) require both `filterId` and `ruleId`.
-   - `workflow`: stores active flag as SQL Server `BIT` (`0` = inactive default on create, `1` = active). Manage reusable actions as standalone roots (`workflowTask`, `workflowEmailAlert`, `workflowFieldUpdate`) and bind/unbind via workflow action relations; recurring triggers forbid field updates, and referenced actions cannot be deleted until unbound.
+   - `workflow`: stores active flag as SQL Server `BIT` (`0` = inactive default on create, `1` = active). Manage reusable actions as standalone roots (`workflowTask`, `workflowEmailAlert`, `workflowFieldUpdate`) and bind existing actions only to immediate rules on the same object. Unbinding preserves the action definition. Recurring triggers forbid field updates, and referenced actions cannot be deleted until unbound.
    - `emailTemplate` & `emailTemplateFolder`: require stable unique `apiName`, UTF-8 inline `content` or local `contentFile` (<= 1 MiB, SHA-256 recorded without logging sensitive body text), and max 1-hop `{!Object.Lookup.Field}` merge tokens. Run `impact emailTemplate <selector> delete` before deletion; non-empty folders and referenced/system templates fail closed.
 4. **Reports (`report`), Dashboards (`dashboard`) & Detail-Page Reports (`detailPageReport`)**:
    - `report` supports `reportTabular`, `reportSummary`, `reportMatrix` (persisting **at most 2 row groupings**), `reportRatio`, and **IRIS `SqlView` custom SQL Server view reports** (`CM-1047` SQL Server `OFFSET/FETCH` pagination, `CM-1113` guard blocking removal of SQL View columns referenced by downstream reports, `CM-1123` scheduled report subscriptions via `job-svc`). Sub-collections follow tri-state semantics (`omit` = keep, `[]` = clear, non-empty = replace), `totalrecord` is automatically included in runtime column closure, and report deletion is blocked in both `plan` and `apply` whenever referenced by any dashboard (`reports :delete-impact`).
@@ -219,12 +255,16 @@ All low-code mutations follow **`capabilities / candidates / detail -> plan -> r
 
 ## Save a report in CMS Analytics from a conversation
 
-When the user requests a saved CMS Analytics report, select the connected CMS environment and resolve the tenant's source object and real field API names through metadata discovery. Use the business date field for the requested period. For a month, supply its first business date and the exclusive first date of the next month. Environments with the CMS report MCP tools expose the following workflow.
+A request to create or save a business report, such as "Create a Case Note report", selects the IRIS Report Web (`cms-report-web`) dataset workflow. This routing rule takes precedence over the generic `reports` metadata domain. Standard CMS Report Builder, its report APIs, `reports_plan_create`, and `nphub plan reports create` are prohibited as fallback routes. The generic `reports` domain supports explicitly requested report metadata maintenance.
+
+Use the selected environment's CMS session and the three `cms_report_*` tools. If the client does not surface the tools directly, use the same environment's configured Streamable HTTP MCP URL. Send JSON-RPC `tools/list` to confirm the three tools are present, then use `tools/call` with `params.name` and `params.arguments`. Pass the session through the `Authorization` header. For isolated local CDev the endpoint is `http://127.0.0.1:32770/metadata-mcp/`. If the endpoint or tools are unavailable, or the workflow rejects access, identify the blocker and keep the report request pending.
+
+Resolve the tenant's source object and field API names through metadata discovery. Use the business date field for the requested period. For a month, supply its first business date and the exclusive first date of the next month.
 
 1. Call `cms_report_prepare` with a stable request ID, a report name, the source object ID, display fields, the date field, and the date range. Preserve that request ID for the rest of the conversation. Reuse a compatible active dataset. Ask the user to choose among compatible candidates when the differences affect their report.
 2. If a new dataset is needed, show **Create the dataset with AI** and **Create the dataset in CMS**. Describe the source and fields in business terms. If the user chooses AI creation and the connected account can publish, call `cms_report_create_dataset` with the same request ID and AI choice. The service validates the query and checks publication before returning an active dataset ID. Surface any validation or publication refusal and keep the original request available for continuation.
 3. For manual creation, provide the CMS SQL Dataset Builder link, the verified views and fields from `affiliate_mapping`, and the required Affiliate binding. Use the connected tenant's reporting view and field API names. If the source or relationship cannot be verified, surface the reason and ask the dataset author to confirm the mapping. After publication, resume with the same request ID and the verified active dataset ID.
-4. Call `cms_report_finish` with the request and verified active dataset. Return the saved CMS report URL from the tool. Report only the status confirmed by CMS. Use the connection's access token in the transport header and keep it out of report links, prompts, and artifacts.
+4. Call `cms_report_finish` with the request and verified active dataset. Wait for `report_ready` with a dataset ID, report ID, and a URL under `/report-web/#/cms-analytics/ReportViewer/`. Return that verified URL. Keep the session token out of report links, prompts, and artifacts.
 
 Prefer the owning Case when CMS metadata exposes a single Case lookup or master-detail relationship. For example, join `case_note.case_id` to `case_detail.id` and take the Case's `affiliate_id`. When the source has no Case ownership relationship, use its own verified `affiliate_id` lookup to Account. Resolve multiple Case relationships with the dataset author. Once the Case path is selected, only include rows with a valid Case and Affiliate.
 
@@ -245,7 +285,7 @@ The saved report contains the date range, so the same scoped dataset can support
 | Tenant runtime info & error diagnostics | `systemLog` | Read-only `devconsole-svc` `/log/pc/systemInfoLog` (200-row memory cap) and `/log/pc/systemErrorLog` (rolling 7-day window). |
 
 ### 6.1 OpenAPI Attachment & Approval Rules (`platform/openapi`)
-- `nphub uploadAttachment openapi <projectPath> <recordId> <filePath> '[optionsJson|@file]'` streams multipart upload to `/api/file/upload` and immediately binds the returned file to `<recordId>` via `/api/file/bind`. If binding fails, `nphub` preserves and outputs `fileContentId` / `fileinfoid` without deleting the uploaded blob so binding can be retried idempotently.
+- `nphub uploadAttachment openapi <projectPath> <recordId> <filePath> '[optionsJson|@file]'` sends a buffered multipart upload to `/api/file/upload` and immediately binds the returned file to `<recordId>` via `/api/file/bind`. If binding fails, `nphub` preserves and outputs `fileContentId` / `fileinfoid` without deleting the uploaded blob so binding can be retried idempotently.
 - `nphub submitApproval openapi <projectPath> '<json|@file>'` requires a real `relatedId` (optional `fprId`, `comments`, `appPath`). If the server responds with `Manual` next-approver selection required, supply a valid `fprId` and retry.
 
 ### Import an attached CSV or XLSX through Setup
@@ -268,20 +308,33 @@ Report `submitted` as accepted for background processing. Verify the final resul
   - `INSERT` and `UPSERT_BY_EXTERNAL_KEY` (`--external-key-field <apiName>`): **forbid caller `id`**.
   - `UPDATE_BY_ID`: **requires real readback `id`** plus updated `DIRECT_WRITABLE` fields.
   - `DELETE_BY_ID`: **each record may contain ONLY `id`** and requires `data:bulk:delete` scope.
-- Supports JSON (`POST /metadata/v1/data/bulk/jobs`), streaming NDJSON (`POST /metadata/v1/data/bulk/jobs/ndjson`, `application/x-ndjson`), and streaming CSV (`POST /metadata/v1/data/bulk/jobs/csv`, `text/csv`). Server workers execute chunked JDBC `batchUpdate` (`MDS_BUSINESS_DATA_BULK_BATCH_SIZE`, default `100`; worker concurrency `MDS_BUSINESS_DATA_BULK_WORKER_CONCURRENCY`).
-- `nphub submit dataBulk <projectPath> <object> <operation> <recordsJson|@file> [--format json|ndjson|csv] [--external-key-field <apiName>] [--chunk-size <n>] [--wait] [--output-dir <dir>]` automatically splits large files across `maxInlineRecords` / `--chunk-size` jobs, waits when `--wait` is set, and writes `summary.json`, `success.json`, and `failed.json` into `--output-dir` while printing a compact summary to stdout. Manage jobs via `status`, `results`, `resume`, `retry`, and `cancel`.
+- Supports JSON (`POST /metadata/v1/data/bulk/jobs`), chunked NDJSON (`POST /metadata/v1/data/bulk/jobs/ndjson`, `application/x-ndjson`), and chunked CSV (`POST /metadata/v1/data/bulk/jobs/csv`, `text/csv`). Server workers execute chunked JDBC `batchUpdate` (`MDS_BUSINESS_DATA_BULK_BATCH_SIZE`, default `100`; worker concurrency `MDS_BUSINESS_DATA_BULK_WORKER_CONCURRENCY`).
+- `nphub submit dataBulk <projectPath> <object> <operation> <recordsJson|@file> [--format json|ndjson|csv] [--external-key-field <apiName>] [--chunk-size <n>] [--wait] [--output-dir <dir>]` automatically splits large files across `maxInlineRecords` / `--chunk-size` jobs, waits when `--wait` is set, and writes `summary.json`, `succeeded.json`, and `failed.json` into `--output-dir` while printing a compact summary to stdout. Manage jobs via `status`, `results`, `resume`, `retry`, and `cancel`.
+
+- For large files, use CSV, NDJSON or a top-level JSON array. The CLI validates chunks before submitting and checks their digests on the second pass. A JSON job wrapper is buffered. With --output-dir, inspect progress.jsonl for submitted job IDs after interruption. Verify their outcomes before preparing any remaining rows. Keep the original source file and a separate output directory per submission. For a reviewed failed-row retry, use `nphub retry dataBulk . <jobId> --summary <summary.json> --source <originalFile>` once. This creates a new job. Job-ID-only retry changes status and does not replay records. Inspect results before any further write.
 
 ### 6.3 Database Index Lifecycle Rules (`platform/dataIndex` — 5 Reference Files)
 - Disabled by default; enable with `MDS_BUSINESS_DATA_INDEX_ENABLED=true`. Accepts logical object selector + `1..4` ordered field API names only (never raw SQL DDL or physical column names; max 32 managed non-clustered indexes per SQL Server table).
 - Dropping any index requires a two-step human-gated flow:
-  1. `nphub plan-delete dataIndex <projectPath> <object> <indexName>` — inspects SQL Server `sys.indexes` and `sys.dm_db_partition_stats`, hard-blocks primary keys and unique constraints, labels unmanaged/prefix/default traits as risk tags, returns bounded table row counts (`tableRowCountExact=false` indicates a lower bound; raises `CAUTION_LARGE_TABLE` above the configurable `1,000,000`-row threshold), and issues a cryptographic `challenge` + state `fingerprint`.
-  2. `nphub approve-delete dataIndex <projectPath> <planId> --challenge <token>` — requires independent approve scope, verifies zero schema drift against `fingerprint`, drops the index, reads back `sys.indexes`, and records an immutable audit entry in `md_data_index_delete_event`. Legacy `optimize --confirm` never deletes indexes.
+  1. `nphub plan-delete dataIndex <projectPath> <object> <indexId>` — inspects SQL Server `sys.indexes` and `sys.dm_db_partition_stats`, hard-blocks primary keys and unique constraints, labels unmanaged/prefix/default traits as risk tags, returns bounded table row counts (`tableRowCountExact=false` indicates a lower bound; raises `CAUTION_LARGE_TABLE` above the configurable `1,000,000`-row threshold), and issues a cryptographic `challenge` + state `fingerprint`.
+  2. `nphub approve-delete dataIndex <projectPath> <planId> --challenge <token> --fingerprint <fingerprint>` — requires independent approve scope, verifies zero schema drift against `fingerprint`, drops the index, reads back `sys.indexes`, and records an immutable audit entry in `md_data_index_delete_event`. Legacy `optimize --confirm` never deletes indexes.
 
 ---
 
 ## 7. High-Code Java & DevConsole Engineering Rules
 
-High-code assets (`classes`, `triggers`, `timer`, `scheduleJob`, `pagecomponent`, `customPage`, `script`, `html`, `jsp`, `staticResource`) never enter `metadata-svc` metadata write plans; they deploy through `setup-svc` and `devconsole-svc` with strict local compile and structural gates.
+### Writing a Java test without publishing
+
+1. In the selected project, check `nphub get config` and `nphub doctor classes`. Match the named environment to the intended tenant.
+2. Find the source with `nphub get classes . '{"sname":"Example","showpage":1,"shownum":100}'`. Confirm the exact class and ID. If a name matches multiple rows or pages, inspect the candidates before continuing.
+3. Read `nphub detail classes . id=<remoteId>` and inspect the current source. Preserve local changes before using `nphub pull classes . id=<remoteId>`. Write the test in a separate Java file.
+4. When remote draft execution is in scope, run `nphub test classes --env <environment> <source.java> <tests.java>` from that project. Check the exit status and `data.passed`. Report local compilation and remote execution separately. This workflow does not save or publish the class.
+
+For class, trigger and timer reads, use `nphub get classes <projectPath> '{"sname":"Example","showpage":1,"shownum":100}'` and `nphub detail classes <projectPath> id=<remoteId>`. Substitute `trigger` or `timer` as needed. For a unique name use `name=Example` on detail. Check the exact match and environment before a write. Use JSON for Setup requests, including timer saves. Never retry a write solely because its response was unclear.
+
+For Java class deletion, confirm the environment and remote class ID, then use `nphub delete classes <projectPath> <classId>`. The project directory must contain `nphub-cli.config.json`. Use the ID from Setup, never a class name. Verify the outcome in the same environment before retrying an unconfirmed deletion.
+
+High-code assets (`classes`, `triggers`, `timer`, `scheduleJob`, `pagecomponent`, `customPage`, `script`, `html`, `staticResource`) never enter `metadata-svc` metadata write plans; they deploy through `setup-svc` and `devconsole-svc` with strict local compile and structural gates.
 
 1. **Verified IRIS Runtime SDK & Offline Compilation (`platform/classes`, `triggers`, `timer`)**:
    - Compiled offline via JDK `javac` against `assets/class-compiler/` (`iris-highcode-sdk.jar`, `cceg.jar`, `nonprofithub.jar`):
@@ -289,17 +342,26 @@ High-code assets (`classes`, `triggers`, `timer`, `scheduleJob`, `pagecomponent`
      - Platform SDK: `com.g3cloud.platform.publik.service.CCService`, `com.g3cloud.common.CCObject`, `com.g3cloud.common.UserInfo`
    - Because IRIS `setup-svc` does not expose remote `/validate` endpoints, **local `javac` compilation + AST structure verification are mandatory blocking gates** on `validate` and `publish`. Run `nphub doctor classes` first to verify local JDK availability and compiler JAR SHA-256 manifest integrity.
 2. **Single Top-Level Class & `// SOURCE BEGIN ... END` Wrapper Contract**:
-   - **One top-level `public class` per `.java` file** matching the resource name (`backend/classes/<ClassName>/<ClassName>.java`). Appending package-private `class`, `interface`, `enum`, or `record` declarations in the same file is strictly blocked with line-accurate diagnostics (`java_structure.go`). Extract shared responsibilities into separate custom classes via `nphub create classes <HelperClass>`; small `private static` data carriers are tolerated only without query/DML/HTTP logic. Keep files under 2,000 lines (refactor above 1,500 lines).
+   - **One top-level `public class` per `.java` file** matching the resource name (`backend/classes/<ClassName>.java` or the nested `backend/classes/<ClassName>/<ClassName>.java`). Appending package-private `class`, `interface`, `enum`, or `record` declarations in the same file is strictly blocked with line-accurate diagnostics (`java_structure.go`). Extract shared responsibilities into separate custom classes via `nphub create classes <HelperClass>`; small `private static` data carriers are tolerated only without query/DML/HTTP logic. Keep files under 2,000 lines (refactor above 1,500 lines).
    - **Triggers (`backend/triggers/<objectApi>/<TriggerName>/`) & Timers (`backend/schedule/<TimerName>/`)**:
      - Create triggers with `nphub create trigger <objectApi/TriggerName> [projectPath]` (records `schemetableName` in `config.json`, while authoritative binding uses `targetObjectId` and `triggerTime`; unbound skeletons fail closed before network publish). Timers are object-independent and bound at runtime via `scheduleJob.prgid` (`/api/schedulAbleprg/*`).
-     - Local `.java` files wrap user logic inside a real outer `TriggerTemplate` / `PeakTemplate` constructor bounded by `// SOURCE BEGIN` and `// SOURCE END`, mirroring platform-injected `userInfo`, `cclogger`, `record_new`, `record_old`, and `CCService(userInfo)` context so `javac` compiles the complete unit locally while `publish` extracts only the inner `SOURCE` body (inserting a safe comment line if empty) and encodes literal `+` properly on form-encoded save endpoints. Named local types inside `SOURCE` blocks are forbidden.
+     - Local `.java` files wrap user logic inside a real outer `TriggerTemplate` / `PeakTemplate` constructor bounded by `// SOURCE BEGIN` and `// SOURCE END`, mirroring platform-injected `userInfo`, `cclogger`, `record_new`, `record_old`, and `CCService(userInfo)` context so `javac` compiles the complete unit locally while `publish` extracts only the inner `SOURCE` body (inserting a safe comment line if empty) and URL-encodes the source field once inside the JSON save request. Named local types inside `SOURCE` blocks are forbidden.
 3. **Formatting, Query Safety, `version=3/2` Inheritance & ID Writeback**:
    - Format with built-in zero-JVM Go lexer: `nphub format <classes|trigger|timer> <name> [projectPath] --write` or repo-wide `nphub format highcode [projectPath] --check` (4-space indentation, LF newlines, trailing-whitespace cleanup).
    - **Zero N+1 & 5,000-Row Query Cap Discipline**: Never execute `CCService` queries/DML inside loops or run unbounded `cquery("Object", "1=1")`. Batch keys with `IN (...)` into `Map` lookups, push selective predicates into `cqueryByFields` / `pagedQuery`, and **always include `is_deleted = '0'`** (qualified per table alias on joins) in every `cqlQuery` SQL Server statement. Return `Map<String,Object>` / `List<Map<String,Object>>` instead of `net.sf.json.JSONObject`.
    - **Publish Identity & Version Writeback**: `publish` resolves `id` first, falls back to legacy `devid` / `devId` only when `id` is empty, and treats the asset as a new creation (`version=3`) only when all three are absent. On update, `nphub` reads online `detail` first, inherits the live `version` (defaulting null legacy online version to `2` so online `version=3` is never downgraded), saves, and atomically writes the authoritative `id` and `version` back to local `config.json`. Discover drift with `nphub scan highcode [projectPath] [--online]`.
-4. **DevConsole Assets (`pagecomponent`, `customPage`, `script`, `staticResource`)**:
+   - Use `detail` for inspection only. Use `pull classes . name=Demo` or `pullList classes . id=<verifiedId>` to synchronize one source and its config. The same selectors apply to trigger and timer. Check `scan highcode . --online` for tracked file differences. Reconcile local edits before pulling.
+   - Format explicitly before review. Publication preserves the local source. Resolve conflicting ID aliases and version-only changes before saving. The CLI reads the remote asset again after compilation. A later concurrent edit can still race with Setup save.
+   - After a save, the CLI reads the returned ID and checks the source SHA-256, submitted tests and available version before updating local metadata. A verification error may follow a successful remote save. Inspect the returned ID before retrying.
+4. **DevConsole Assets (`pagecomponent`, `customPage`, `html`, `script`, `staticResource`)**:
    - `nphub create plugin <Name>` aliases `pagecomponent` and normalizes CamelCase/snake_case names into kebab-case directories under `frontend/pagecomponents/<kebab-name>/`. `publish pagecomponent` uploads pre-built Vue UMD bundles to `devconsole-svc` (`/custom/pc/1.0/post/*CustomComp`) without requiring Node/npm at CLI runtime; preview bindings with `nphub bind pagecomponent --dry-run`.
    - `customPage` reads live page metadata first, serializes `pageContent` and `canvasStyleData` as JSON strings inside the `lightning-devconsole` envelope while keeping `compList` as `{ id, compUniName }` objects, and verifies integrity via `nphub verify injectionPage` (`stale_component_reference` check). Client scripts live strictly under `frontend/scripts/<objectApi>/<name>/`.
+   - Keep existing `frontend/components` layouts. Preview component sources with `package pagecomponent <name> . --dry-run`. Both page and component versioned inserts can change IDs. Use the readback ID and inspect customPageReferences before rebinding.
+   - Use `create html <name> .` and edit html/<name>/index.html. Confirm the iframeComponent setting matches a catalog host accepting propObj.src before `publish html <name> .`. Publication uploads a managed static HTML resource, then creates or updates the companion page. Deleting the HTML file leaves the page in place.
+   - Use `getList scheduleJob .` for timer candidates and `get scheduleJob .` for existing bindings. Use the job ID for detail, update and delete. Re-list after saving.
+   - Query `get systemLog . info` or `get systemLog . error` with optional JSON filters. Let the CLI construct the authenticated envelope and pagination.
+   - Use `get script .` for management pages, including disabled scripts. Use `detail script . <id>` before enable, disable or delete. Publish local files with `publish script Case/Demo .` after completing the binding in config.json. Record the confirmed script ID before republishing.
+   - Use `create staticResource . filePath=theme.css label=Theme` for upload or `update staticResource . id=<id> label=Theme` for metadata. Inspect the saved ID before retrying any failed upload verification.
 
 ---
 
@@ -453,7 +515,7 @@ tools/bin/nphub doctor test-governance /path/to/project
 
 # Governed Metadata Control Plane (MSAPI: Scan -> Candidates -> Plan -> Apply -> Readback -> Rollback)
 tools/bin/nphub scan msapi /path/to/project standard-catalog
-tools/bin/nphub candidates fields /path/to/project Case
+tools/bin/nphub get fields /path/to/project Case
 tools/bin/nphub plan msapi /path/to/project fields @case-fields.json create
 tools/bin/nphub apply msapi /path/to/project <planId>
 tools/bin/nphub changes msapi /path/to/project <operationId>
@@ -461,9 +523,9 @@ tools/bin/nphub rollback-plan msapi /path/to/project <operationId>
 tools/bin/nphub rollback msapi /path/to/project <operationId>
 
 # Daily Business Data CRUD, Attachments & Approvals (OpenAPI -> api-svc)
-tools/bin/nphub query openapi /path/to/project '{"objectApiName":"Account","express":"is_deleted = '\''0'\''","fields":"id,name"}'
+tools/bin/nphub query openapi /path/to/project '{"objectApiName":"Account","expressions":"is_deleted = '\''0'\''","fields":"id,name"}'
 tools/bin/nphub create openapi /path/to/project '{"objectApiName":"Account","data":[{"name":"Lutheran Affiliate Office"}]}'
-tools/bin/nphub uploadAttachment openapi /path/to/project <recordId> ./intake-packet.pdf '{"description":"Signed intake form"}'
+tools/bin/nphub uploadAttachment openapi /path/to/project <recordId> ./intake-packet.pdf
 tools/bin/nphub submitApproval openapi /path/to/project '{"relatedId":"<recordId>","comments":"Ready for supervisor review"}'
 
 # Bulk Data Jobs & Guarded SQL Server Index Management (MSAPI Data Extensions)
@@ -472,8 +534,20 @@ tools/bin/nphub submit dataBulk /path/to/project Account INSERT @accounts.ndjson
 tools/bin/nphub status dataBulk /path/to/project <jobId>
 tools/bin/nphub results dataBulk /path/to/project <jobId>
 tools/bin/nphub analyze dataIndex /path/to/project Account
-tools/bin/nphub plan-delete dataIndex /path/to/project Account idx_c_account_legacy
-tools/bin/nphub approve-delete dataIndex /path/to/project <indexPlanId> --challenge <challengeToken>
+tools/bin/nphub plan-delete dataIndex /path/to/project Account <indexId>
+tools/bin/nphub approve-delete dataIndex /path/to/project <indexPlanId> --challenge <challengeToken> --fingerprint <fingerprint>
+
+# Discover and read governed metadata
+tools/bin/nphub domains --category metadata --format table
+tools/bin/nphub query msapi /path/to/project objects prefix=001
+tools/bin/nphub impact compactLayout /path/to/project Case HEADER_ID
+
+# Read permission set membership. The distinct assign permission-sets form creates a plan.
+tools/bin/nphub get permission-sets /path/to/project
+tools/bin/nphub assign permission /path/to/project SET_ID
+tools/bin/nphub impact workflowTask /path/to/project TASK_ID
+tools/bin/nphub get emailTemplateFolder /path/to/project
+tools/bin/nphub newInfo currency /path/to/project
 
 # High-Code Java, DevConsole & System Logs
 tools/bin/nphub doctor classes /path/to/project
@@ -489,18 +563,18 @@ tools/bin/nphub get systemLog /path/to/project error '{"keyword":"CaseAllocation
 
 ## 10. Canonical First-Class Domain & Provider Routing Matrix
 
-Always run `nphub domains` or `nphub domain <resource>` to confirm exact aliases and actions. Below is the authoritative 6-category routing contract across the IRIS platform:
+Always run `nphub domains` or `nphub domain <resource>` to confirm exact aliases and actions. The table covers all 60 resources in six categories. `reportFolder` and `dashboardFolder` are aliases for `report-folders` and `dashboard-folders`. `emailTemplateFolder` routes through `email-templates`. The 12 user actions include `get`, `addForm` and `editForm`, also available as `list`, `newInfo` and `editInfo`.
 
 | Category | Canonical Domain / Resource | Backing Service | Write Model & Mandatory Guards |
 | --- | --- | --- | --- |
 | **Metadata: Data Model** | `objects`, `fields`, `globalSelectList`, `recordType`, `fieldDependency`, `lookupFilter`, `fieldTracking`, `validationRule`, `dupeCatcher`, `customSetting` | `metadata-svc` (`msapi`) | Plan-only writes -> `apply msapi` (`beforeStateHash` drift check); `^ffe[A-Za-z0-9]{17}$` field IDs; server-allocated `data_field_ref`; `aaa000001` admin visibility; picklist dedupe + readback; SQL Server formulas + `tp_sys_relevance`; `CCInvoker` offline validation check |
 | **Metadata: Experience** | `pagelayout`, `compactLayout`, `searchLayout`, `view`, `application`, `menu`, `button`, `feedTracking`, `mobileSettings` | `metadata-svc` (`msapi`) | `contentMode=auto\|explicit\|clone\|blank`; `customPage` single-column isolation; 6-section `searchLayout` candidate check; Contract-1 `tp_sys_view`; default all-profile/all-app `menu` expansion; 4 `button` event types |
-| **Metadata: Security & Org** | `profile`, `permission`, `permissionSet`, `role`, `publicGroup`, `queue`, `sharingRule`, `currency`, `fiscalYear`, `area`, `singleSignOn`, `identityProvider`, `marketSea` | `metadata-svc` (`msapi`) | `copyFromProfileId` + existing-infoset-only `profile` updates; `role` `move` + server-owned closure; `publicGroup` 4 member classes + DFS cycle check; `queue` owner transfer guard; explicit `rates[]` corporate currency rebase; nested `fiscalQuarters[]` |
-| **Metadata: Automation & Analytics** | `workflow`, `workflowTask`, `workflowEmailAlert`, `workflowFieldUpdate`, `approval`, `emailTemplate`, `report`, `dashboard`, `detailPageReport` | `metadata-svc` (`msapi`) | `BIT` inactive-by-default `workflow`; standalone reusable actions + reference-guarded delete; max 2 Matrix report row groups + `totalrecord` + IRIS `SqlView` (`CM-1113` / `CM-1123`); 15-component `dashboard` aggregate + report delete block |
-| **User Administration** | `user` | `setup-svc` (`/api/usermange/*`) | Direct 11-action administration (`list`, `views`, `newInfo`, `editInfo`, `detail`, `create`, `update`, `deactivate`, `resetPassword`, `unlock`, `unbindMfa`, `sendEmail`); delete = non-destructive deactivation |
+| **Metadata: Security & Org** | `profile`, `permission`, `permissionSet`, `role`, `publicGroup`, `queue`, `sharingRule`, `currency`, `fiscalYear`, `area`, `singleSignOn`, `identityProvider`, `marketSea` | `metadata-svc` (`msapi`) | `copyFromProfileId` + existing-row-only `profile` updates; `role` `move` + server-owned closure; `publicGroup` 4 member classes + DFS cycle check; `queue` owner transfer guard; explicit `rates[]` corporate currency rebase; nested `fiscalQuarters[]` |
+| **Metadata: Automation & Analytics** | `workflow`, `workflowTask`, `workflowEmailAlert`, `workflowFieldUpdate`, `approval`, `emailTemplate`, `report`, `report-folders`, `dashboard`, `dashboard-folders`, `detailPageReport` | `metadata-svc` (`msapi`) | `BIT` inactive-by-default `workflow`; standalone reusable actions + reference-guarded delete; max 2 Matrix report row groups + `totalrecord` + IRIS `SqlView` (`CM-1113` / `CM-1123`); 15-component `dashboard` aggregate + report delete block |
+| **User Administration** | `user` | `setup-svc` (`/api/usermange/*`) | Direct 12-action administration (`get`, `views`, `addForm`, `editForm`, `detail`, `create`, `update`, `deactivate`, `resetPassword`, `unlock`, `unbindMfa`, `sendEmail`). Delete requests deactivate accounts. |
 | **Data Extensions** | `dataBulk`, `dataIndex` | `metadata-svc` (`msapi`-only) | Default-off feature flags (`MDS_BUSINESS_DATA_BULK_ENABLED`, `MDS_BUSINESS_DATA_INDEX_ENABLED`); `DIRECT_WRITABLE` write-schema + chunked JSON/NDJSON/CSV JDBC batching; `plan-delete` challenge/fingerprint + `1,000,000`-row `CAUTION_LARGE_TABLE` + `md_data_index_delete_event` |
 | **Daily Integration** | `openapi` | `api-svc` (`/openApi/common`, `/api/file/*`, `/api/approval/*`) | Real-time record `query`, `pageQuery`, `create`, `update`, `delete`, `upsert`, two-phase `uploadAttachment`, and `submitApproval` (`Manual` -> `fprId`) |
-| **High-Code & DevConsole** | `classes`, `triggers`, `timer`, `scheduleJob`, `pagecomponent`, `customPage`, `script`, `html`, `jsp`, `staticResource` | `setup-svc` & `devconsole-svc` | Offline `javac` compilation (`FagTemplate`, `TriggerTemplate`, `PeakTemplate`); 1 top-level class per file; `// SOURCE BEGIN ... END`; `id` > `devid` > create; `version=3/2` inheritance + atomic `config.json` writeback; pre-built Vue UMD `pagecomponent` + `lightning-devconsole` envelope |
+| **High-Code & DevConsole** | `classes`, `triggers`, `timer`, `scheduleJob`, `pagecomponent`, `customPage`, `script`, `html`, `staticResource` | `setup-svc` & `devconsole-svc` | Offline `javac` compilation (`FagTemplate`, `TriggerTemplate`, `PeakTemplate`); 1 top-level class per file; `// SOURCE BEGIN ... END`; `id` > `devid` > create; `version=3/2` inheritance + atomic `config.json` writeback; pre-built Vue UMD `pagecomponent` + `lightning-devconsole` envelope |
 | **Observability & Governance** | `systemLog`, `project-layout`, `project-outputs`, `test-governance` | `devconsole-svc` & local repo | Read-only `/log/pc/systemInfoLog` (200-row cap) & `systemErrorLog` (7-day window); SHA-256 `output-manifest.json`; advisory non-blocking test scope + human `decision` truth |
 
 ---
@@ -518,8 +592,8 @@ When a CLI or MCP operation fails closed, resolve the root cause deterministical
 | `CAUTION_LARGE_TABLE` (on `dataIndex plan-delete`) | Target SQL Server table exceeds `1,000,000` rows (`tableRowCountExact` reported) | Schedule index drop during an approved low-traffic maintenance window before running `approve-delete` |
 | `stale_component_reference` | `customPage` `compList` references a deleted or mismatched `pagecomponent` | Run `nphub bind pagecomponent --dry-run` and `nphub verify injectionPage` to reconcile bindings |
 | `currency_rebase_rates_required` | `change-corporate` submitted without explicit recalculated `rates[]` | Read current rates via `get`/`detail currency`, compute exact reciprocals, and submit explicit `rates[]` |
-| `workflow_action_delete_referenced` / `report_delete_referenced` | Reusable workflow action or report is still bound to a workflow, approval, or dashboard | Run `impact <resource> <selector>` (`:delete-impact`), unbind or detach consumers first, then re-plan delete |
-| `401 Unauthorized` / `/api/cauth/token` refresh failure | Invalid client credentials, expired user session, or missing `data:bulk:*` scope | Inspect active environment in `nphub-cli.config.json` via `nphub get config` and `nphub doctor platform` |
+| `workflow_action_delete_referenced` / `report_delete_referenced` | Reusable workflow action or report is still bound to a workflow, approval, or dashboard | Use `nphub impact <resource> . <id>` for fields, queues, email templates and reports. Use the workflow action ID for workflow reference checks. For compact layouts use `impact compactLayout . OBJECT LAYOUT`. Resolve references before planning deletion |
+| `401 Unauthorized` / `/api/cauth/token` refresh failure | Invalid credentials or an expired session | Inspect active environment in `nphub-cli.config.json` via `nphub get config` and `nphub doctor platform` |
 
 ---
 

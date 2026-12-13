@@ -1,6 +1,18 @@
-# NonprofitHub Customization Expert Skill (`2.0.14`)
+# NonprofitHub Customization Expert Skill (`2.0.17`)
 
 Industrial-grade offline AI coding-agent skill and cross-platform `nphub` CLI distribution for **GlobalRefuge IRIS / CMS (`nonprofithub`)**.
+
+Release `2.0.17` aligns scoped metadata writes with the matching service and MCP tools. Verify each changed relationship after apply. Keep existing environment profiles outside the distribution.
+
+- Update object and field grants using an explicit principal type, principal ID and object ID. Verify omitted grants remain unchanged.
+- Read the dependency and its options before replacing mappings. Submit the entire desired matrix. Tracking selections replace user-managed fields only on the specified object.
+- Create the page layout first, then assign the returned layout ID to selected profiles and record types. Never infer broad assignment from omitted inputs.
+- Update one search section at a time. Verify ordered fields and preservation of other sections.
+- Check application tabs, default tab and selected profiles. Create approval processes inactive, verify each approver and step order, then activate only when requested.
+
+Release `2.0.16` requires the [IRIS Report Web dataset workflow](SKILL.md#save-a-report-in-cms-analytics-from-a-conversation) for conversational business reports, including Case Note.
+
+Release `2.0.15` lets the change set CLI use the selected profile's explicit public HTTP endpoint when `allowInsecureHttp` is enabled. The CLI routes source and receiving requests by their own profile organization and credentials. Preserve the existing local JSON when replacing the skill.
 
 Release `2.0.14` selects arbitrary named environment profiles using `use` or `NPH_ENV`. Each profile owns its OpenAPI URL, credential references, and optional `allowInsecureHttp` setting.
 
