@@ -1,6 +1,10 @@
-# NonprofitHub Customization Expert Skill (`2.0.17`)
+# NonprofitHub Customization Expert Skill (`2.0.19`)
 
 Industrial-grade offline AI coding-agent skill and cross-platform `nphub` CLI distribution for **GlobalRefuge IRIS / CMS (`nonprofithub`)**.
+
+Release `2.0.19` uses MCP first for metadata. CLI fallback requires confirmed unavailability before submission. Report the channel used and any fallback reason.
+
+Release `2.0.18` creates missing report datasets automatically when authorized and writes AI-generated system artifacts in English regardless of the conversation language.
 
 Release `2.0.17` aligns scoped metadata writes with the matching service and MCP tools. Verify each changed relationship after apply. Keep existing environment profiles outside the distribution.
 

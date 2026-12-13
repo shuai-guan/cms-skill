@@ -1,13 +1,20 @@
 {
   "packageName": "nonprofithub-customization-expert",
-  "version": "2.0.17",
-  "releaseDate": "2026-12-11",
+  "version": "2.0.19",
+  "releaseDate": "2026-12-13",
   "binary": "nphub",
   "runtime": "go",
   "platformSupport": {
     "default": "lightning",
     "supported": ["lightning"],
     "databaseDialect": "sqlserver"
+  },
+  "interfaceRouting": {
+    "metadata": {
+      "primary": "mcp",
+      "fallback": "cli",
+      "fallbackBeforePlanOnly": ["unconfigured", "unreachable", "unsupported"]
+    }
   },
   "executionMode": "msapi",
   "distribution": "local-archive-only",

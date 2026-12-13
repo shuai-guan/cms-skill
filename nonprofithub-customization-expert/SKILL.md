@@ -1,11 +1,37 @@
 ---
 name: nonprofithub-customization-expert
-description: "Configure GlobalRefuge IRIS / CMS, move selected metadata between environments with change sets, save conversational business reports such as Case Note exclusively through the IRIS Report Web dataset workflow, and import attached CSV or XLSX files through Setup. Use MetadataService for low-code changes and change sets and OpenAPI for business records. Supports dataBulk, SQL Server dataIndex, DevConsole assets, offline Java development, and Java tests with shared fixtures."
+description: "Generate English system artifacts from requests in any language, configure GlobalRefuge IRIS / CMS, move selected metadata between environments with change sets, save conversational business reports such as Case Note exclusively through the IRIS Report Web dataset workflow with automatic dataset creation, and import attached CSV or XLSX files through Setup. Use MCP first for metadata and CLI only when MCP is unavailable before submission and OpenAPI for business records. Supports dataBulk, SQL Server dataIndex, DevConsole assets, offline Java development, and Java tests with shared fixtures."
 metadata:
-  version: "2.0.17"
+  version: "2.0.19"
 ---
 
-# NonprofitHub IRIS / CMS Customization Expert Skill (`v2.0.17`)
+# NonprofitHub IRIS / CMS Customization Expert Skill (`v2.0.19`)
+
+Release `2.0.19` uses MCP first for metadata. CLI fallback requires confirmed unavailability before submission. Report the channel used and any fallback reason.
+
+Release `2.0.18` creates missing report datasets automatically when authorized and writes AI-generated system artifacts in English regardless of the conversation language.
+
+## Mandatory metadata routing
+
+Read `config.json` → `interfaceRouting.metadata` first. This policy takes precedence over CLI commands, examples, provider tables and doctor instructions below. Apply it to every MetadataService read and write, including change sets, dataIndex and explicitly requested dataBulk. `msapi` identifies the backend. It never selects CLI over MCP.
+
+1. Use MCP first. Check the client's registered tools for the selected environment. If needed, discover the configured MCP endpoint with Streamable HTTP `tools/list` (include all pages) and use `tools/call`. Verify the target tenant and principal with `auth_me`, then inspect `list_metadata_capabilities` and tool schemas. Check equivalent tools and the complete required flow before planning. If supported, stay on MCP for discovery, plan, review, apply, changes and readback. Skip CLI diagnostics on this path.
+2. Only before sending any plan or mutation, allow CLI fallback for a confirmed missing client and endpoint configuration (`unconfigured`), failed connectivity during read-only discovery (`unreachable`), or a required operation absent from the deployed MCP toolset after successful authorized discovery (`unsupported`). Verify the same target and permissions. Run the bundled offline gate `tools/bin/nphub metadata-route <reason> preflight` with the observed reason. Proceed only for output `cli`, then run CLI doctor and capability checks. If both paths are unavailable, stop and report the blocker.
+3. Never switch on denied access, expired credentials, tenant mismatch, disabled features, throttling, invalid input, drift, review rejection, business errors or unknown status. Stop and resolve the cause. Once a plan or mutation has been sent, keep the original channel. On timeout or an uncertain result, reconcile through read-only plan, operation and record checks. Never replay a write via CLI. Report unresolved status when verification is unavailable.
+4. Report the environment, actual channel, fallback reason if any and verified outcome. Do not expose secrets. Dedicated workflows remain unchanged. Conversational reports require CMS report MCP tools with no CLI fallback. Ordinary file imports use Setup CLI, business records use OpenAPI and development uses the designated Setup or DevConsole workflow.
+
+Example: for a text field `testyy.demo`, resolve the live object ID and inspect existing fields via MCP. Use `fields_plan_create_text`, review with `get_metadata_plan`, execute `apply_metadata_plan` once, inspect `get_operation` and `get_operation_changes`, then read back with `get_object_field_map`. Never submit a second plan because a response was lost.
+
+## Output language for every system write
+
+Reply in the user's language. Write all AI-authored system artifacts in English, regardless of the input language. Apply this rule to every creation, edit, clone, import mapping, tool payload and generated file. It also applies when the user supplies a non-English title or UI copy. Translate the intended meaning into natural English before generating the artifact. Do not ask the user for an English version.
+
+- Use English names, titles, labels, descriptions, picklist display values, help text, formulas' messages, validation errors, report and dataset names, dashboard captions, workflow text, notifications, email content, comments, test fixtures and generated documentation. Derive new API names and paths from English words using the target module's naming conventions.
+- On custom pages and components, include all visible and accessible text. Check headings, navigation, table columns, buttons, filters, form labels, placeholders, tooltips, accessibility labels, empty and loading states, dialogs, errors, success messages, exports and fallback strings. Inspect templates, script constants, computed messages and configuration. Example output for a request to manage case notes is `Case Note Manager`, `Add Case Note`, `Search notes` and `No case notes found.`
+- Preserve existing technical identifiers, references, merge tokens, proper names, record values, uploaded data, query literals and filter values exactly. Resolve localized field names to existing API names. Never translate a lookup key or user data to change the language of a screen. Leave unrelated existing content untouched.
+- Before plan, publish or save, review every generated string for English meaning, including text written with Latin letters. Rewrite non-English generated text before calling the tool. After saving, read back the artifact and inspect rendered pages where available. Correct generated text that slipped through. If a service forces a localized label, report the remaining difference instead of renaming shared metadata.
+
+## Previous releases
 
 Release `2.0.17` aligns scoped metadata writes with the matching service and MCP tools. Verify each changed relationship after apply. Keep existing environment profiles outside the distribution.
 
@@ -43,14 +69,14 @@ Primary platform architecture: **Lightning-native microservice stack** (`main-sv
 
 ## 1. Provider Resolution, Execution Mode & Doctor Gates
 
-1. **Execution Mode Precedence (`executionMode`)**:
+1. **CLI-only Execution Mode Precedence (`executionMode`)**:
    - The CLI supports `msapi` and `auto` for metadata. Use the selected project's `metadataServiceUrl`. Keep Setup, DevConsole and OpenAPI on their dedicated providers.
    - The offline catalog lists commands. Check `nphub capabilities msapi <projectPath>` for available domains and feature flags. A missing service version is reported as unknown. Check explicit feature flags. The CLI requires enabled bulk or index capabilities for writes and checks the ledger and target domain before metadata apply or rollback. Stop when the service cannot confirm support. Apply requires a planned record and rollback requires an applied operation. Reconcile any drift or incomplete history before attempting another change.
    - For OpenAPI writes, report failed and unconfirmed row numbers separately. Check existing records after uncertain outcomes. Never repeat an entire partially successful request.
    - Keep the retry journal beside the original bulk summary. A pending or unconfirmed retry requires reconciliation with the tenant. A submitted retry has its own job ID. Copying the summary alone loses local duplicate protection.
    - Use `nphub domains` for resource actions and `capability-matrix.json` for provider membership. Exclude JSP from IRIS. When a reference example names an action absent from the catalog, inspect the domain and use a supported operation before continuing.
 
-2. **Mandatory Pre-Flight Doctor & Credential Hygiene**:
+2. **CLI-only Mandatory Pre-Flight Doctor & Credential Hygiene**:
    - Run `tools/bin/nphub --version`, `tools/bin/nphub doctor platform <projectPath>`, and `tools/bin/nphub doctor provider <projectPath>` before the first write or after switching environments. Inspect activeEnv, authenticated, identity.orgId, providerDoctor.healthy and versionStatus. The metadata probe alone cannot verify Setup or DevConsole. Use a read on the intended service before writing.
    - An explicit project path selects its nphub-cli.config.json and active service endpoints. Keep environment credentials outside the repository.
    - Access token resolution: `NPH_METADATA_ACCESS_TOKEN`, profile `accessToken`, then exchange via `<openApiUrl>/api/cauth/token`. A Connected Application profile uses `username`, `orgId`, `clientId`, the application SecretKey, and the user's Security Token. The CLI keeps the acquired token in memory and, where exchange credentials are configured, refreshes once on HTTP 401 or an explicit OpenAPI gateway login rejection (10002 with a false result and no data). Redirects and ambiguous transport errors require verification. Exchange errors identify the failure stage without printing credentials.
@@ -60,7 +86,7 @@ Primary platform architecture: **Lightning-native microservice stack** (`main-sv
 
 ### Choosing the right interface
 
-Use `nphub domain <resource>` and `nphub doc <resource> devguide` for CLI actions. Inspect MCP `tools/list` for the active deployment. The shared metadata surface covers 43 domains plus dataBulk and dataIndex. Java classes, triggers and timers use the Setup CLI. Use the configured report workflow for conversational business reports.
+For CLI fallback or dedicated CLI tasks, use `nphub domain <resource>` and `nphub doc <resource> devguide` for CLI actions. Inspect MCP `tools/list` for the active deployment. The shared metadata surface covers 43 domains plus dataBulk and dataIndex. Java classes, triggers and timers use the Setup CLI. Use the configured report workflow for conversational business reports.
 
 | Task | CLI | MCP |
 | --- | --- | --- |
@@ -178,7 +204,7 @@ Whenever a user presents a business requirement, feature design, data validation
 
 ## 5. Core Metadata Invariants & Domain-Specific Rules (`executionMode=msapi`)
 
-All low-code mutations follow **`capabilities / candidates / detail -> plan -> review -> apply -> changes -> readback (-> rollback)`**. Low-code CLI write commands (`create`, `update`, `delete`, `assign`, `move`, `patch-options`, `repair`) **only create a server-side `plan`**; nothing mutates tenant tables until `nphub apply msapi <projectPath> <planId>` is executed. If concurrent changes occur between `plan` and `apply`, `metadata-svc` rejects execution with `409 APPLY_DRIFT_DETECTED` (`beforeStateHash` mismatch) — re-read `detail` and create a fresh plan rather than forcing stale state.
+All low-code mutations follow **`capabilities / candidates / detail -> plan -> review -> apply -> changes -> readback (-> rollback)`**. Low-code CLI write commands (`create`, `update`, `delete`, `assign`, `move`, `patch-options`, `repair`) **only create a server-side `plan`**; apply with MCP `apply_metadata_plan` or, on the CLI path only, `nphub apply msapi <projectPath> <planId>`. If concurrent changes occur between `plan` and `apply`, `metadata-svc` rejects execution with `409 APPLY_DRIFT_DETECTED` (`beforeStateHash` mismatch) — re-read `detail` and create a fresh plan rather than forcing stale state.
 
 ### 5.1 Physical IDs, Custom Suffixes & Fields (`platform/fields`, `expressionSyntax`, `lookupFilter`, `fieldDependency`, `fieldTracking`)
 
@@ -233,7 +259,7 @@ All low-code mutations follow **`capabilities / candidates / detail -> plan -> r
    - `contentMode=auto|explicit|clone|blank`: `auto` synthesizes balanced 2-column sections (`Basic Information` first, system audit fields last), standard detail buttons, and true inbound related lists; `explicit` disables auto-fill for any explicitly empty array `[]`; `clone` copies an explicit `sourceLayoutId` (never guessing the first layout) with cross-object copy protection; `blank` creates an empty layout.
    - Existing DevConsole custom pages can be embedded via `type=customPage` with `customPageId` and `pageApi` — each `customPage` item MUST occupy its own dedicated single-column section.
    - Creation/cloning does not assign profiles by default; pass `--assign` with repeatable `--profile` (omit = all profiles) and `--record-type` (omit = master record type; `--include-main-record-type` adds master to explicit record types), or assign existing layouts via `nphub assign pagelayout`. `detail pagelayout` returns normalized reusable CLI keys (`objectId`, `fieldId`, `relatedListType`, boolean `show`, `seq`, `fields`, `buttons`).
-   - `searchLayout`: ALWAYS run `nphub capabilities searchLayout <projectPath> <object>` followed by `nphub candidates searchLayout <projectPath> <object> <section>` across the 6 search layout sections before planning; never hardcode section availability or candidate fields.
+   - `searchLayout`: Check capabilities and candidates via MCP first. On CLI fallback run `nphub capabilities searchLayout <projectPath> <object>` followed by `nphub candidates searchLayout <projectPath> <object> <section>` across the 6 search layout sections before planning; never hardcode section availability or candidate fields.
    - `recordType`: manage picklist value assignments per record type via `saveDependency` / `assignPicklistValues recordType` (`record-types save-dependency`: full replacement of selected values, removal of unselected prior values, default value binding).
 2. **Menus (`menu`), Applications (`application`), Buttons (`button`), Views (`view`), Custom Settings, Feed & Mobile**:
    - `menu` creation without explicit profile/application lists expands to **all tenant `tp_sys_profile` rows (`tabState=show`) and all `tp_sys_app` rows (`tp_sys_app_tab`)**; explicit profile states use `"show"`, `"hidden"`, or `"close"`.
@@ -259,12 +285,16 @@ A request to create or save a business report, such as "Create a Case Note repor
 
 Use the selected environment's CMS session and the three `cms_report_*` tools. If the client does not surface the tools directly, use the same environment's configured Streamable HTTP MCP URL. Send JSON-RPC `tools/list` to confirm the three tools are present, then use `tools/call` with `params.name` and `params.arguments`. Pass the session through the `Authorization` header. For isolated local CDev the endpoint is `http://127.0.0.1:32770/metadata-mcp/`. If the endpoint or tools are unavailable, or the workflow rejects access, identify the blocker and keep the report request pending.
 
-Resolve the tenant's source object and field API names through metadata discovery. Use the business date field for the requested period. For a month, supply its first business date and the exclusive first date of the next month.
+Resolve the tenant's source object and field API names through metadata discovery. Add business filters only when the user explicitly requests them. For "Create a Case Note report" or "Show the note date", omit `date_field`, `start_date`, and `end_date`. Do not assume a period or ask for one. Always retain access controls. If the tool requires dates for an unfiltered request, keep the request pending and report the incompatible tool version.
 
-1. Call `cms_report_prepare` with a stable request ID, a report name, the source object ID, display fields, the date field, and the date range. Preserve that request ID for the rest of the conversation. Reuse a compatible active dataset. Ask the user to choose among compatible candidates when the differences affect their report.
-2. If a new dataset is needed, show **Create the dataset with AI** and **Create the dataset in CMS**. Describe the source and fields in business terms. If the user chooses AI creation and the connected account can publish, call `cms_report_create_dataset` with the same request ID and AI choice. The service validates the query and checks publication before returning an active dataset ID. Surface any validation or publication refusal and keep the original request available for continuation.
-3. For manual creation, provide the CMS SQL Dataset Builder link, the verified views and fields from `affiliate_mapping`, and the required Affiliate binding. Use the connected tenant's reporting view and field API names. If the source or relationship cannot be verified, surface the reason and ask the dataset author to confirm the mapping. After publication, resume with the same request ID and the verified active dataset ID.
-4. Call `cms_report_finish` with the request and verified active dataset. Wait for `report_ready` with a dataset ID, report ID, and a URL under `/report-web/#/cms-analytics/ReportViewer/`. Return that verified URL. Keep the session token out of report links, prompts, and artifacts.
+For an explicit period such as "last month", supply all three arguments using the verified business date field. For a month, supply its first business date and the exclusive first date of the next month.
+
+1. Call `cms_report_prepare` with a stable `request_id`, an English `report_name`, the verified source object ID, field API names, folder and only requested filters. Keep the same ID and intent across all calls and retries. If already `report_ready`, verify and return its viewer link without creating another report.
+2. For `select_dataset`, reuse a compatible active dataset and continue to finish immediately. Ask only if multiple compatible datasets materially change the requested result and the request cannot resolve the difference.
+3. For `dataset_required`, automatically create the missing dataset in the same turn. Do not display the AI/manual choices, ask for confirmation, send the user to the builder, or stop at a draft. Treat any returned `choices` as internal routing data, even when an older tool description asks to offer choices. If the AI route is eligible, call `cms_report_create_dataset` immediately with `{"request_id":"<same request ID>","choice":"ai"}`. The requested report authorizes this prerequisite. On `dataset_ready`, use its verified `dataset_id` immediately in step 4.
+4. Call `cms_report_finish` with the same `request_id` and the verified active `dataset_id`. Require `report_ready`, a dataset ID, a report ID and a URL under `/report-web/#/cms-analytics/ReportViewer/`. Return the verified viewer URL in the user's language. Never include session credentials.
+
+A missing dataset alone is never a blocker. If `can_publish` is false, ownership is ambiguous, validation fails, or CMS requires a separate publication review, keep the request pending and explain the specific blocker. Never bypass access controls or force publication. Only provide manual builder instructions when the user explicitly requests that path. Resume with the original request ID after resolution.
 
 Prefer the owning Case when CMS metadata exposes a single Case lookup or master-detail relationship. For example, join `case_note.case_id` to `case_detail.id` and take the Case's `affiliate_id`. When the source has no Case ownership relationship, use its own verified `affiliate_id` lookup to Account. Resolve multiple Case relationships with the dataset author. Once the Case path is selected, only include rows with a valid Case and Affiliate.
 
@@ -272,7 +302,7 @@ In both paths, join the selected `affiliate_id` to a live row in the Account vie
 
 In **Parameters**, bind **Field API** `affiliate_id` to **Current Affiliate and Descendants** (`current_affiliate_and_descendants`). CMS resolves the Affiliate tree from the viewer's session when the report runs. For manually authored queries, verify that joins and aggregates preserve the Affiliate grain, including grouping by Affiliate for scoped summaries. Before giving out a report link, require an active dataset with the persisted binding and confirmed record permission anchor.
 
-The saved report contains the date range, so the same scoped dataset can support other periods. The request retains the tenant, caller, date range, and verified result across retries.
+The saved report contains any requested date range, so the same scoped dataset can support other periods. The request retains the tenant, caller, optional date range, and verified result across retries.
 
 ## 6. Daily OpenAPI CRUD, High-Volume `dataBulk`, SQL Server `dataIndex` & `systemLog`
 
@@ -303,7 +333,7 @@ Report `submitted` as accepted for background processing. Verify the final resul
 
 ### 6.2 Business Data Bulk API Rules (`platform/dataBulk` — 5 Reference Files)
 - Disabled by default; enable with `MDS_BUSINESS_DATA_BULK_ENABLED=true`. Token scopes must retain `metadata:read,metadata:plan` and append `data:bulk:read,data:bulk:write` (plus `data:bulk:delete` when running `DELETE_BY_ID`).
-- Always run `nphub schema dataBulk <projectPath> <object>` (`GET /metadata/v1/data/objects/{selector}/write-schema`) first to inspect `DIRECT_WRITABLE` fields, auto-number behavior, and `maxInlineRecords` (default `200`, controlled by `MDS_BUSINESS_DATA_BULK_MAX_INLINE_RECORDS`).
+- Read the write schema via MCP first. On CLI fallback run `nphub schema dataBulk <projectPath> <object>` (`GET /metadata/v1/data/objects/{selector}/write-schema`) first to inspect `DIRECT_WRITABLE` fields, auto-number behavior, and `maxInlineRecords` (default `200`, controlled by `MDS_BUSINESS_DATA_BULK_MAX_INLINE_RECORDS`).
 - Payloads may contain **only `DIRECT_WRITABLE` fields**. System audit columns, soft-delete flags, owner/creator/modifier columns, and auto-number sequences are managed server-side:
   - `INSERT` and `UPSERT_BY_EXTERNAL_KEY` (`--external-key-field <apiName>`): **forbid caller `id`**.
   - `UPDATE_BY_ID`: **requires real readback `id`** plus updated `DIRECT_WRITABLE` fields.
@@ -354,6 +384,7 @@ High-code assets (`classes`, `triggers`, `timer`, `scheduleJob`, `pagecomponent`
    - Format explicitly before review. Publication preserves the local source. Resolve conflicting ID aliases and version-only changes before saving. The CLI reads the remote asset again after compilation. A later concurrent edit can still race with Setup save.
    - After a save, the CLI reads the returned ID and checks the source SHA-256, submitted tests and available version before updating local metadata. A verification error may follow a successful remote save. Inspect the returned ID before retrying.
 4. **DevConsole Assets (`pagecomponent`, `customPage`, `html`, `script`, `staticResource`)**:
+   - Apply the English artifact rule to the source and rendered custom page, including dynamic UI messages. Keep data bindings and existing API names unchanged.
    - `nphub create plugin <Name>` aliases `pagecomponent` and normalizes CamelCase/snake_case names into kebab-case directories under `frontend/pagecomponents/<kebab-name>/`. `publish pagecomponent` uploads pre-built Vue UMD bundles to `devconsole-svc` (`/custom/pc/1.0/post/*CustomComp`) without requiring Node/npm at CLI runtime; preview bindings with `nphub bind pagecomponent --dry-run`.
    - `customPage` reads live page metadata first, serializes `pageContent` and `canvasStyleData` as JSON strings inside the `lightning-devconsole` envelope while keeping `compList` as `{ id, compUniName }` objects, and verifies integrity via `nphub verify injectionPage` (`stale_component_reference` check). Client scripts live strictly under `frontend/scripts/<objectApi>/<name>/`.
    - Keep existing `frontend/components` layouts. Preview component sources with `package pagecomponent <name> . --dry-run`. Both page and component versioned inserts can change IDs. Use the readback ID and inspect customPageReferences before rebinding.
@@ -513,7 +544,7 @@ tools/bin/nphub decide testing /path/to/project @decision.json
 tools/bin/nphub record testing /path/to/project @run.json
 tools/bin/nphub doctor test-governance /path/to/project
 
-# Governed Metadata Control Plane (MSAPI: Scan -> Candidates -> Plan -> Apply -> Readback -> Rollback)
+# CLI fallback only for the Governed Metadata Control Plane (MSAPI: Scan -> Candidates -> Plan -> Apply -> Readback -> Rollback)
 tools/bin/nphub scan msapi /path/to/project standard-catalog
 tools/bin/nphub get fields /path/to/project Case
 tools/bin/nphub plan msapi /path/to/project fields @case-fields.json create
@@ -563,7 +594,7 @@ tools/bin/nphub get systemLog /path/to/project error '{"keyword":"CaseAllocation
 
 ## 10. Canonical First-Class Domain & Provider Routing Matrix
 
-Always run `nphub domains` or `nphub domain <resource>` to confirm exact aliases and actions. The table covers all 60 resources in six categories. `reportFolder` and `dashboardFolder` are aliases for `report-folders` and `dashboard-folders`. `emailTemplateFolder` routes through `email-templates`. The 12 user actions include `get`, `addForm` and `editForm`, also available as `list`, `newInfo` and `editInfo`.
+On the CLI path, always run `nphub domains` or `nphub domain <resource>` to confirm exact aliases and actions. The table covers all 60 resources in six categories. `reportFolder` and `dashboardFolder` are aliases for `report-folders` and `dashboard-folders`. `emailTemplateFolder` routes through `email-templates`. The 12 user actions include `get`, `addForm` and `editForm`, also available as `list`, `newInfo` and `editInfo`.
 
 | Category | Canonical Domain / Resource | Backing Service | Write Model & Mandatory Guards |
 | --- | --- | --- | --- |

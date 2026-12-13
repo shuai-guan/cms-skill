@@ -5,13 +5,13 @@
     "uat": {
       "platformMode": "lightning",
       "executionMode": "msapi",
-      "metadataServiceUrl": "http://127.0.0.1:8087",
-      "setupServiceUrl": "http://127.0.0.1:8081",
-      "devconsoleUrl": "http://127.0.0.1:8084",
-      "openApiUrl": "http://127.0.0.1:8082",
-      "orgId": "replace-with-tenant-org-id",
-      "username": "replace-with-admin-username",
-      "appKey": "replace-with-openapi-app-key",
+      "metadataServiceUrl": "",
+      "setupServiceUrl": "",
+      "devconsoleUrl": "",
+      "openApiUrl": "",
+      "orgId": "",
+      "username": "",
+      "appKey": "",
       "accessToken": ""
     }
   }
