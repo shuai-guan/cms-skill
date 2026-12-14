@@ -1,8 +1,8 @@
-# NonprofitHub Customization Expert Skill (`2.0.19`)
+# NonprofitHub Customization Expert Skill (`2.0.20`)
 
 Industrial-grade offline AI coding-agent skill and cross-platform `nphub` CLI distribution for **GlobalRefuge IRIS / CMS (`nonprofithub`)**.
 
-Release `2.0.19` uses MCP first for metadata. CLI fallback requires confirmed unavailability before submission. Report the channel used and any fallback reason.
+Release `2.0.20` uses AUTO routing. Reuse a configured CLI for shared metadata work. Discover and verify the gateway MCP endpoint when the workflow selects MCP.
 
 Release `2.0.18` creates missing report datasets automatically when authorized and writes AI-generated system artifacts in English regardless of the conversation language.
 
@@ -68,3 +68,9 @@ You can also invoke `tools/bin/nphub` (POSIX) or `tools\bin\nphub.cmd` (Windows)
 - `nphub-cli.config.json` — Default Lightning environment configuration template.
 - `assets/class-compiler/` — Clean Java 8 SDK (`iris-highcode-sdk.jar` with `CCInvoker`) and SHA-256 `manifest.json`.
 - `tools/bin-*` — Prebuilt standalone binaries (`darwin/linux/windows` × `amd64/arm64`) with 84 embedded documentation modules.
+
+## AUTO routing for metadata
+
+Use the skill launcher with `metadata-route auto preflight --config PROJECT/nphub-cli.config.json`. The optional named-profile fields are `metadataRoute` and `metadataMcpUrl`. Existing profiles continue to work. AUTO prefers configured CLI credentials for shared work. The modes are `auto`, `cli-first`, `mcp-first`, `cli-only` and `mcp-only`. Use `--workflow report` for CMS reports and `--workflow cli` for CLI-specific operations. Use `--workflow mcp --require fields_plan_create_picklist,apply_metadata_plan` to test tool discovery without executing a business operation.
+
+When MCP is selected, an explicit endpoint takes precedence over derivation. For example, `https://gateway.example.org/cms/metadata` resolves to `https://gateway.example.org/cms/metadata-mcp/`. Discovery checks the server identity, protocol and full paginated tool list without sending credentials. It rejects redirects. HTTP is limited to loopback or the same gateway explicitly authorized by the profile. Authenticate separately and confirm tenant and principal before any business call. Never change channels after submission.

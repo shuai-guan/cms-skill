@@ -1,26 +1,25 @@
 ---
 name: nonprofithub-customization-expert
-description: "Generate English system artifacts from requests in any language, configure GlobalRefuge IRIS / CMS, move selected metadata between environments with change sets, save conversational business reports such as Case Note exclusively through the IRIS Report Web dataset workflow with automatic dataset creation, and import attached CSV or XLSX files through Setup. Use MCP first for metadata and CLI only when MCP is unavailable before submission and OpenAPI for business records. Supports dataBulk, SQL Server dataIndex, DevConsole assets, offline Java development, and Java tests with shared fixtures."
+description: "Generate English system artifacts from requests in any language, configure GlobalRefuge IRIS / CMS, move selected metadata between environments with change sets, save conversational business reports such as Case Note exclusively through the IRIS Report Web dataset workflow with automatic dataset creation, and import attached CSV or XLSX files through Setup. Use AUTO routing for metadata, verified MCP discovery when selected, and OpenAPI for business records. Supports dataBulk, SQL Server dataIndex, DevConsole assets, offline Java development, and Java tests with shared fixtures."
 metadata:
-  version: "2.0.19"
+  version: "2.0.20"
 ---
 
-# NonprofitHub IRIS / CMS Customization Expert Skill (`v2.0.19`)
+# NonprofitHub IRIS / CMS Customization Expert Skill (`v2.0.20`)
 
-Release `2.0.19` uses MCP first for metadata. CLI fallback requires confirmed unavailability before submission. Report the channel used and any fallback reason.
+Release `2.0.20` uses AUTO routing. Reuse a configured CLI for shared metadata work. Discover and verify the gateway MCP endpoint when the workflow selects MCP.
 
 Release `2.0.18` creates missing report datasets automatically when authorized and writes AI-generated system artifacts in English regardless of the conversation language.
 
-## Mandatory metadata routing
+## AUTO metadata routing
 
-Read `config.json` → `interfaceRouting.metadata` first. This policy takes precedence over CLI commands, examples, provider tables and doctor instructions below. Apply it to every MetadataService read and write, including change sets, dataIndex and explicitly requested dataBulk. `msapi` identifies the backend. It never selects CLI over MCP.
+Read `config.json` under `interfaceRouting.metadata`. The default is `auto`. A named project profile can set `metadataRoute` to `auto`, `cli-first`, `mcp-first`, `cli-only` or `mcp-only`. The provider `msapi` identifies the backend. These rules take precedence over channel-specific examples. Never change the active environment to get access.
 
-1. Use MCP first. Check the client's registered tools for the selected environment. If needed, discover the configured MCP endpoint with Streamable HTTP `tools/list` (include all pages) and use `tools/call`. Verify the target tenant and principal with `auth_me`, then inspect `list_metadata_capabilities` and tool schemas. Check equivalent tools and the complete required flow before planning. If supported, stay on MCP for discovery, plan, review, apply, changes and readback. Skip CLI diagnostics on this path.
-2. Only before sending any plan or mutation, allow CLI fallback for a confirmed missing client and endpoint configuration (`unconfigured`), failed connectivity during read-only discovery (`unreachable`), or a required operation absent from the deployed MCP toolset after successful authorized discovery (`unsupported`). Verify the same target and permissions. Run the bundled offline gate `tools/bin/nphub metadata-route <reason> preflight` with the observed reason. Proceed only for output `cli`, then run CLI doctor and capability checks. If both paths are unavailable, stop and report the blocker.
-3. Never switch on denied access, expired credentials, tenant mismatch, disabled features, throttling, invalid input, drift, review rejection, business errors or unknown status. Stop and resolve the cause. Once a plan or mutation has been sent, keep the original channel. On timeout or an uncertain result, reconcile through read-only plan, operation and record checks. Never replay a write via CLI. Report unresolved status when verification is unavailable.
-4. Report the environment, actual channel, fallback reason if any and verified outcome. Do not expose secrets. Dedicated workflows remain unchanged. Conversational reports require CMS report MCP tools with no CLI fallback. Ordinary file imports use Setup CLI, business records use OpenAPI and development uses the designated Setup or DevConsole workflow.
-
-Example: for a text field `testyy.demo`, resolve the live object ID and inspect existing fields via MCP. Use `fields_plan_create_text`, review with `get_metadata_plan`, execute `apply_metadata_plan` once, inspect `get_operation` and `get_operation_changes`, then read back with `get_object_field_map`. Never submit a second plan because a response was lost.
+1. Select the environment and classify the complete workflow before a plan or write. Honor an explicit channel request within policy. Reuse a verified channel in the same task only for the same environment, endpoint, identity and required capabilities. Recheck after any change. For shared tasks such as creating a picklist, AUTO uses the configured CLI without probing MCP. If the CLI profile lacks credentials, use a matching registered MCP client or verified HTTP discovery. When the CLI is unavailable, use a complete registered MCP workflow if permitted.
+2. With the bundled launcher, run `tools/bin/nphub metadata-route auto preflight --config PROJECT/nphub-cli.config.json --workflow shared` once per new workflow. Pin `NPH_ENV` for a requested profile. Use `--workflow cli` for Change Set, Setup import, high-code, DevConsole, local files and other CLI-specific work. Use `--workflow report` for conversational reports and `--workflow mcp` for other MCP-only work. Add `--require fields_plan_create_picklist,get_metadata_plan,apply_metadata_plan,fields_list_options` or the actual tool set needed. An explicit user choice can set `--mode mcp-only` or `--mode cli-only` within the profile constraints. Use the returned channel. A preflight result does not establish identity or perform a business operation.
+3. For MCP, use a matching registered server with the required tools when available. If the client has no matching registration, use the selected profile's `metadataMcpUrl`. If missing, derive it by replacing the final `/metadata` or `/metadata/` in `metadataServiceUrl` with `/metadata-mcp/` on the same gateway, preserving the path prefix and port. Never guess a port or borrow another profile. Verify the IRIS server with `initialize`, `notifications/initialized` and all pages of `tools/list` before use. The launcher does this for HTTP discovery. Without the launcher apply the same checks and endpoint restrictions. Prefer HTTPS. Allow HTTP only on loopback or the same explicitly allowed profile gateway. Never follow redirects or put secrets in URLs. If a matching native client is already available for MCP-only work, use it directly without requiring an HTTP profile.
+4. On CLI follow the CLI checks below. On MCP inspect schemas, verify `auth_me` against the intended principal and organization, then check `list_metadata_capabilities` before metadata operations. Use the selected environment's protected session for `tools/call`. Never print credentials. Use the dedicated CMS session and all three report tools for conversational reports. A report cannot fall back to the CLI. Do not treat an unregistered client as proof that the gateway has no MCP service.
+5. Switch only before submission for missing configuration, confirmed connection failure or missing required tools, when the alternative covers the complete workflow and policy permits it. An explicit only mode blocks fallback. Never switch on access denial, expired credentials, tenant mismatch, disabled features, throttling, invalid input, TLS errors, review rejection, drift, timeout or unknown status. After any plan or mutation, stay on the original channel through review, apply and readback. Reconcile uncertain results with read-only checks. Never replay writes. Report the environment, channel, any fallback reason and verified result.
 
 ## Output language for every system write
 
@@ -86,7 +85,7 @@ Primary platform architecture: **Lightning-native microservice stack** (`main-sv
 
 ### Choosing the right interface
 
-For CLI fallback or dedicated CLI tasks, use `nphub domain <resource>` and `nphub doc <resource> devguide` for CLI actions. Inspect MCP `tools/list` for the active deployment. The shared metadata surface covers 43 domains plus dataBulk and dataIndex. Java classes, triggers and timers use the Setup CLI. Use the configured report workflow for conversational business reports.
+For CLI tasks, use `nphub domain <resource>` and `nphub doc <resource> devguide` for CLI actions. Inspect MCP `tools/list` for the active deployment. The shared metadata surface covers 43 domains plus dataBulk and dataIndex. Java classes, triggers and timers use the Setup CLI. Use the configured report workflow for conversational business reports.
 
 | Task | CLI | MCP |
 | --- | --- | --- |
@@ -259,7 +258,7 @@ All low-code mutations follow **`capabilities / candidates / detail -> plan -> r
    - `contentMode=auto|explicit|clone|blank`: `auto` synthesizes balanced 2-column sections (`Basic Information` first, system audit fields last), standard detail buttons, and true inbound related lists; `explicit` disables auto-fill for any explicitly empty array `[]`; `clone` copies an explicit `sourceLayoutId` (never guessing the first layout) with cross-object copy protection; `blank` creates an empty layout.
    - Existing DevConsole custom pages can be embedded via `type=customPage` with `customPageId` and `pageApi` — each `customPage` item MUST occupy its own dedicated single-column section.
    - Creation/cloning does not assign profiles by default; pass `--assign` with repeatable `--profile` (omit = all profiles) and `--record-type` (omit = master record type; `--include-main-record-type` adds master to explicit record types), or assign existing layouts via `nphub assign pagelayout`. `detail pagelayout` returns normalized reusable CLI keys (`objectId`, `fieldId`, `relatedListType`, boolean `show`, `seq`, `fields`, `buttons`).
-   - `searchLayout`: Check capabilities and candidates via MCP first. On CLI fallback run `nphub capabilities searchLayout <projectPath> <object>` followed by `nphub candidates searchLayout <projectPath> <object> <section>` across the 6 search layout sections before planning; never hardcode section availability or candidate fields.
+   - `searchLayout`: Check capabilities and candidates on the selected channel. On CLI run `nphub capabilities searchLayout <projectPath> <object>` followed by `nphub candidates searchLayout <projectPath> <object> <section>` across the 6 search layout sections before planning; never hardcode section availability or candidate fields.
    - `recordType`: manage picklist value assignments per record type via `saveDependency` / `assignPicklistValues recordType` (`record-types save-dependency`: full replacement of selected values, removal of unselected prior values, default value binding).
 2. **Menus (`menu`), Applications (`application`), Buttons (`button`), Views (`view`), Custom Settings, Feed & Mobile**:
    - `menu` creation without explicit profile/application lists expands to **all tenant `tp_sys_profile` rows (`tabState=show`) and all `tp_sys_app` rows (`tp_sys_app_tab`)**; explicit profile states use `"show"`, `"hidden"`, or `"close"`.
@@ -283,7 +282,7 @@ All low-code mutations follow **`capabilities / candidates / detail -> plan -> r
 
 A request to create or save a business report, such as "Create a Case Note report", selects the IRIS Report Web (`cms-report-web`) dataset workflow. This routing rule takes precedence over the generic `reports` metadata domain. Standard CMS Report Builder, its report APIs, `reports_plan_create`, and `nphub plan reports create` are prohibited as fallback routes. The generic `reports` domain supports explicitly requested report metadata maintenance.
 
-Use the selected environment's CMS session and the three `cms_report_*` tools. If the client does not surface the tools directly, use the same environment's configured Streamable HTTP MCP URL. Send JSON-RPC `tools/list` to confirm the three tools are present, then use `tools/call` with `params.name` and `params.arguments`. Pass the session through the `Authorization` header. For isolated local CDev the endpoint is `http://127.0.0.1:32770/metadata-mcp/`. If the endpoint or tools are unavailable, or the workflow rejects access, identify the blocker and keep the report request pending.
+Use the selected environment's CMS session and the three `cms_report_*` tools. If the client does not surface the tools directly, use the selected environment's explicitly configured or derived and verified Streamable HTTP MCP URL. Send JSON-RPC `tools/list` to confirm the three tools are present, then use `tools/call` with `params.name` and `params.arguments`. Pass the session through the `Authorization` header. For isolated local CDev the endpoint is `http://127.0.0.1:32770/metadata-mcp/`. If the endpoint or tools are unavailable, or the workflow rejects access, identify the blocker and keep the report request pending.
 
 Resolve the tenant's source object and field API names through metadata discovery. Add business filters only when the user explicitly requests them. For "Create a Case Note report" or "Show the note date", omit `date_field`, `start_date`, and `end_date`. Do not assume a period or ask for one. Always retain access controls. If the tool requires dates for an unfiltered request, keep the request pending and report the incompatible tool version.
 
@@ -333,7 +332,7 @@ Report `submitted` as accepted for background processing. Verify the final resul
 
 ### 6.2 Business Data Bulk API Rules (`platform/dataBulk` — 5 Reference Files)
 - Disabled by default; enable with `MDS_BUSINESS_DATA_BULK_ENABLED=true`. Token scopes must retain `metadata:read,metadata:plan` and append `data:bulk:read,data:bulk:write` (plus `data:bulk:delete` when running `DELETE_BY_ID`).
-- Read the write schema via MCP first. On CLI fallback run `nphub schema dataBulk <projectPath> <object>` (`GET /metadata/v1/data/objects/{selector}/write-schema`) first to inspect `DIRECT_WRITABLE` fields, auto-number behavior, and `maxInlineRecords` (default `200`, controlled by `MDS_BUSINESS_DATA_BULK_MAX_INLINE_RECORDS`).
+- Read the write schema on the selected channel. On CLI run `nphub schema dataBulk <projectPath> <object>` (`GET /metadata/v1/data/objects/{selector}/write-schema`) first to inspect `DIRECT_WRITABLE` fields, auto-number behavior, and `maxInlineRecords` (default `200`, controlled by `MDS_BUSINESS_DATA_BULK_MAX_INLINE_RECORDS`).
 - Payloads may contain **only `DIRECT_WRITABLE` fields**. System audit columns, soft-delete flags, owner/creator/modifier columns, and auto-number sequences are managed server-side:
   - `INSERT` and `UPSERT_BY_EXTERNAL_KEY` (`--external-key-field <apiName>`): **forbid caller `id`**.
   - `UPDATE_BY_ID`: **requires real readback `id`** plus updated `DIRECT_WRITABLE` fields.
@@ -544,7 +543,7 @@ tools/bin/nphub decide testing /path/to/project @decision.json
 tools/bin/nphub record testing /path/to/project @run.json
 tools/bin/nphub doctor test-governance /path/to/project
 
-# CLI fallback only for the Governed Metadata Control Plane (MSAPI: Scan -> Candidates -> Plan -> Apply -> Readback -> Rollback)
+# CLI workflow for the Governed Metadata Control Plane (MSAPI: Scan -> Candidates -> Plan -> Apply -> Readback -> Rollback)
 tools/bin/nphub scan msapi /path/to/project standard-catalog
 tools/bin/nphub get fields /path/to/project Case
 tools/bin/nphub plan msapi /path/to/project fields @case-fields.json create

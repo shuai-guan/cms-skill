@@ -1,6 +1,6 @@
 {
   "packageName": "nonprofithub-customization-expert",
-  "version": "2.0.19",
+  "version": "2.0.20",
   "releaseDate": "2026-12-13",
   "binary": "nphub",
   "runtime": "go",
@@ -11,8 +11,7 @@
   },
   "interfaceRouting": {
     "metadata": {
-      "primary": "mcp",
-      "fallback": "cli",
+      "mode": "auto",
       "fallbackBeforePlanOnly": ["unconfigured", "unreachable", "unsupported"]
     }
   },
