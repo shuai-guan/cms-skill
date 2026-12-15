@@ -2,12 +2,12 @@
 name: nonprofithub-customization-expert
 description: "Generate English system artifacts from requests in any language, configure GlobalRefuge IRIS / CMS, move selected metadata between environments with change sets, save conversational business reports such as Case Note exclusively through the IRIS Report Web dataset workflow with automatic dataset creation, and import attached CSV or XLSX files through Setup. Use AUTO routing for metadata, verified MCP discovery when selected, and OpenAPI for business records. Supports dataBulk, SQL Server dataIndex, DevConsole assets, offline Java development, and Java tests with shared fixtures."
 metadata:
-  version: "2.0.20"
+  version: "2.0.21"
 ---
 
-# NonprofitHub IRIS / CMS Customization Expert Skill (`v2.0.20`)
+# NonprofitHub IRIS / CMS Customization Expert Skill (`v2.0.21`)
 
-Release `2.0.20` uses AUTO routing. Reuse a configured CLI for shared metadata work. Discover and verify the gateway MCP endpoint when the workflow selects MCP.
+Release `2.0.21` uses AUTO routing. Reuse a configured CLI for shared metadata work. Discover and verify the gateway MCP endpoint when the workflow selects MCP.
 
 Release `2.0.18` creates missing report datasets automatically when authorized and writes AI-generated system artifacts in English regardless of the conversation language.
 
@@ -216,6 +216,9 @@ All low-code mutations follow **`capabilities / candidates / detail -> plan -> r
    - Long Text (`J`) defaults to `32000` when length is omitted and accepts explicit `schemefieldLength` from `1` to `131072` without legacy fixed-count caps.
    - Numeric (`N`), Currency (`c`), Percent (`P`), and Rollup (`LT`) fields strictly enforce `length + decimalPlaces <= 18` on `create`, `update`, and `upsert`. Legacy out-of-range fields must be repaired explicitly; `nphub` never silently truncates precision.
 3. **Mandatory System Administrator Field Visibility (`aaa000001`)**:
+   - Leave ordinary fields optional unless the request makes them required. Keep master-detail links required on layouts and generated values read-only. Do not infer required from visibility.
+   - Verify Setup configuration log entries separately from field timestamps and the metadata operation ledger. Delivery is automatic for every registered organization. Match each created field ID to one successful event in its own organization. If delivery is pending, check the queue before retrying. Never repeat creation to obtain a log entry.
+   - Direct creation without explicit field permissions defaults to visible for all tenant profiles. Adjust exceptions in Setup by profile. Omit permissions on later updates to preserve manual changes. Object access and encrypted value disclosure remain separate.
    - Every newly created field — single field, `fields[]` batch item (inheriting root-level permissions when item-level permissions are omitted), and composite Address/Geolocation child subfield — automatically guarantees `visible=1` and `readonly=0` for the System Administrator profile (`aaa000001`), deduplicating and correcting any restrictive caller input. Standard updates that omit permissions remain non-destructive; encrypted-value visibility remains governed separately.
 4. **Picklist Option Deduplication & Mandatory Readback (`fields` `L`/`Q` & `globalSelectList`)**:
    - Before adding options to any single-select (`L`) or multi-select (`Q`) field, you MUST read the target field's existing options (`nphub detail fields` / `option-detail`), and if bound to a `globalSelectList`, read that global list's values as well.
