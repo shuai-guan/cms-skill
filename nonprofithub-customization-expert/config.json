@@ -1,7 +1,7 @@
 {
   "packageName": "nonprofithub-customization-expert",
-  "version": "2.0.21",
-  "releaseDate": "2026-12-13",
+  "version": "2.0.31",
+  "releaseDate": "2026-12-19",
   "binary": "nphub",
   "runtime": "go",
   "platformSupport": {

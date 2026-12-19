@@ -1,8 +1,22 @@
-# NonprofitHub Customization Expert Skill (`2.0.21`)
+# NonprofitHub Customization Expert Skill (`2.0.31`)
 
 Industrial-grade offline AI coding-agent skill and cross-platform `nphub` CLI distribution for **GlobalRefuge IRIS / CMS (`nonprofithub`)**.
 
-Release `2.0.21` uses AUTO routing. Reuse a configured CLI for shared metadata work. Discover and verify the gateway MCP endpoint when the workflow selects MCP.
+Release `2.0.31` supports platform-specific Client Scripts. Use `get script . usageScenario=PC` for management and `list script . usageScenario=PC objId=account pageId=list event=onLoad` for enabled runtime scripts. Configure usageScenario as PC, H5, App or a comma-separated selection. An explicit empty string targets all platforms. Missing historical fields mean PC. Preserve the original platform on update unless requested. Confirm objId and recordTypeId from metadata, never infer a global binding. Use pageType for list, relatedList, detail, add, edit, copy and batchAdd. Use fieldType with fieldId for onChange or formRecordType with addLine. Use onSave for afterSave. Verify ID, platform and event after publish. Test with reversible markers, remove only your fixtures and verify cleanup. Generate scripts and documentation in English. Never send script source to external generators.
+
+Release `2.0.30` adds the served SHA-256 digest to native HTML verification. For multi-instance checks, compare the digest, active revision and bound IDs through each authorized node. Check authenticated versioned JavaScript against the current compiled source. Reject stale URLs after replacement or deletion. Use disposable copies for deletion tests. Restore Vue by publishing the saved source against the current ID and revision. Never use destructive maintenance endpoints.
+
+Release `2.0.29` verifies authenticated HTML delivery, source content and companion page bindings for private files and MongoDB.
+
+Release `2.0.28` adds native HTML publication, environment-specific page bindings, source download and history restoration. Existing static HTML projects keep their original publishing path.
+
+Release `2.0.27` publishes nested Vue sources and styles and checks existing page and component IDs and revisions before and after DevConsole updates.
+
+Release `2.0.24` defaults to English for generated scripts, test output and documentation.
+
+Release `2.0.23` creates an English project README and checks generated Markdown across conversation languages.
+
+Release `2.0.22` reads IRIS Dev connections in named profiles and derives missing gateway routes. Reuse a configured CLI for shared metadata work. Discover and verify the gateway MCP endpoint when the workflow selects MCP.
 
 Release `2.0.18` creates missing report datasets automatically when authorized and writes AI-generated system artifacts in English regardless of the conversation language.
 

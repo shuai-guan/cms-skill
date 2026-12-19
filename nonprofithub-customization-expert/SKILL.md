@@ -2,14 +2,66 @@
 name: nonprofithub-customization-expert
 description: "Generate English system artifacts from requests in any language, configure GlobalRefuge IRIS / CMS, move selected metadata between environments with change sets, save conversational business reports such as Case Note exclusively through the IRIS Report Web dataset workflow with automatic dataset creation, and import attached CSV or XLSX files through Setup. Use AUTO routing for metadata, verified MCP discovery when selected, and OpenAPI for business records. Supports dataBulk, SQL Server dataIndex, DevConsole assets, offline Java development, and Java tests with shared fixtures."
 metadata:
-  version: "2.0.21"
+  version: "2.0.31"
 ---
 
-# NonprofitHub IRIS / CMS Customization Expert Skill (`v2.0.21`)
+# NonprofitHub IRIS / CMS Customization Expert Skill (`v2.0.31`)
 
-Release `2.0.21` uses AUTO routing. Reuse a configured CLI for shared metadata work. Discover and verify the gateway MCP endpoint when the workflow selects MCP.
+Release `2.0.31` supports platform-specific Client Scripts. Use `get script . usageScenario=PC` for management and `list script . usageScenario=PC objId=account pageId=list event=onLoad` for enabled runtime scripts. Configure usageScenario as PC, H5, App or a comma-separated selection. An explicit empty string targets all platforms. Missing historical fields mean PC. Preserve the original platform on update unless requested. Confirm objId and recordTypeId from metadata, never infer a global binding. Use pageType for list, relatedList, detail, add, edit, copy and batchAdd. Use fieldType with fieldId for onChange or formRecordType with addLine. Use onSave for afterSave. Verify ID, platform and event after publish. Test with reversible markers, remove only your fixtures and verify cleanup. Generate scripts and documentation in English. Never send script source to external generators.
+
+Release `2.0.30` adds the served SHA-256 digest to native HTML verification. For multi-instance checks, compare the digest, active revision and bound IDs through each authorized node. Check authenticated versioned JavaScript against the current compiled source. Reject stale URLs after replacement or deletion. Use disposable copies for deletion tests. Restore Vue by publishing the saved source against the current ID and revision. Never use destructive maintenance endpoints.
+
+Release `2.0.29` verifies authenticated HTML delivery, source content and companion page bindings for private files and MongoDB.
+
+Release `2.0.28` adds native HTML publication, environment-specific page bindings, source download and history restoration. Existing static HTML projects keep their original publishing path.
+
+Release `2.0.27` publishes nested Vue sources and styles and checks existing page and component IDs and revisions before and after DevConsole updates.
+
+Release `2.0.24` defaults to English for generated scripts, test output and documentation.
+
+Release `2.0.23` creates an English project README and checks generated Markdown across conversation languages.
+
+Release `2.0.22` reads IRIS Dev connections in named profiles and derives missing gateway routes. Reuse a configured CLI for shared metadata work. Discover and verify the gateway MCP endpoint when the workflow selects MCP.
 
 Release `2.0.18` creates missing report datasets automatically when authorized and writes AI-generated system artifacts in English regardless of the conversation language.
+
+## Language policy for all generated work
+
+Use English by default for all generated artifacts, including temporary test scripts and inline commands. Reply in the user's conversation language. Use another language only when the user explicitly requests it for a specific output and the workspace allows it. Apply that exception only to the requested scope. The language of chat, pasted samples, test inputs and local system settings never implies a language change. This exception governs all English defaults below, including Markdown checks. Keep all other outputs in English.
+
+- Apply this rule even to one-off shell commands, heredocs, browser automation, debugging helpers, SQL, test harnesses and generated files outside the repository. Use English for filenames, identifiers, comments, test names, assertions, fixture text, console messages, diagnostics, logs and reports.
+- Review generated code and strings before execution or saving. Check every generated script again after writing. Correct unintended non-English text, including text in Latin script. Never encode non-English prose merely to evade a check.
+- Preserve exact existing identifiers, required external data and observed results. Reference existing fixtures or stable selectors instead of copying localized UI text into scripts. Keep raw third-party output intact and use English for any generated annotations. Do not rewrite unrelated files.
+
+## Markdown defaults for every project
+
+Reply in the user's language. By default, write every new Markdown document in English, even when the conversation, source notes, project name, or examples use another language. Apply this during initialization, development, maintenance, testing and delivery. This includes README.md, AGENTS.md, SKILL.md, requirements, designs, specifications, release notes, handoffs, test reports and generated indexes. Use English in headings, paragraphs, tables, captions, comments, code examples and link labels. Preserve exact technical identifiers and link destinations.
+
+1. For project initialization use the bundled `nphub create project <name> --dir <directory>` or `nphub init project-layout <directory>`. Keep the English root README supplied by the CLI. Never replace existing documents on reinitialization.
+2. Translate the meaning of user input into natural English before writing. Keep new or revised text in existing documents in English. Do not translate unrelated customer content, dependencies or existing files without authorization.
+3. After initialization run `nphub doctor markdown <directory>`. After subsequent writes run `nphub doctor markdown <file>` for every generated or edited Markdown file. Read the final text and check its meaning even when the command passes. Script screening cannot distinguish English from other languages written in Latin letters.
+4. Correct any non-English prose you generated and repeat both checks before completion. Distinguish preserved identifiers and pre-existing findings from new text. Report unresolved findings without exposing document contents.
+
+## IRIS Dev connections
+
+For a named environment in `nphub-cli.config.json`, use the IRIS Dev value copied from Setup > Security Controls > Connected Applications. The bundled CLI expands the selected connection locally. Keep the encoded value private like a password. Never ask for it in chat, log it, or commit a populated profile. Prefer a protected local profile and a separate security token supplied through the environment.
+
+```json
+{
+  "use": "iris-local",
+  "executionMode": "msapi",
+  "environments": {
+    "iris-local": {
+      "irisDev": "<CHANGE_ME_CONNECTION>",
+      "safetyMarkEnv": "NPH_CONNECTED_APP_SAFETY_MARK",
+      "metadataService": { "url": "http://127.0.0.1:32770/metadata" },
+      "allowInsecureHttp": true
+    }
+  }
+}
+```
+
+Keep existing named profiles and select only the requested one. A single older product-specific connection key ending in `Dev` is accepted. Use literal URLs. An explicit `metadataServiceUrl` takes precedence over `metadataService.url`. Keep the metadata endpoint separate from the gateway. With a connection, `baseUrl` selects the gateway. The CLI adds `/ccdomaingateway` if needed and infers missing `/apisvc`, `/setup` and `/devconsole` paths. Explicit `openApiUrl` and `setupServiceUrl` override embedded addresses. Verify the intended host before using overrides. Do not request individual credentials already in the connection. Run AUTO preflight, verify identity and provider health, then check capabilities before querying. For custom object counts use `query msapi . objects` and count distinct IDs with `ISCUSTOM=1` and `IS_DELETED=0`.
 
 ## AUTO metadata routing
 
@@ -23,7 +75,7 @@ Read `config.json` under `interfaceRouting.metadata`. The default is `auto`. A n
 
 ## Output language for every system write
 
-Reply in the user's language. Write all AI-authored system artifacts in English, regardless of the input language. Apply this rule to every creation, edit, clone, import mapping, tool payload and generated file. It also applies when the user supplies a non-English title or UI copy. Translate the intended meaning into natural English before generating the artifact. Do not ask the user for an English version.
+Reply in the user's language. Write all AI-authored system artifacts in English, regardless of the input language. Apply this rule to every creation, edit, clone, import mapping, tool payload and generated file. It also applies when the user supplies a non-English title or UI copy. Translate the intended meaning into natural English before generating the artifact. Do not ask the user for an English version. Honor the explicit output-language exception above.
 
 - Use English names, titles, labels, descriptions, picklist display values, help text, formulas' messages, validation errors, report and dataset names, dashboard captions, workflow text, notifications, email content, comments, test fixtures and generated documentation. Derive new API names and paths from English words using the target module's naming conventions.
 - On custom pages and components, include all visible and accessible text. Check headings, navigation, table columns, buttons, filters, form labels, placeholders, tooltips, accessibility labels, empty and loading states, dialogs, errors, success messages, exports and fallback strings. Inspect templates, script constants, computed messages and configuration. Example output for a request to manage case notes is `Case Note Manager`, `Add Case Note`, `Search notes` and `No case notes found.`
@@ -389,8 +441,13 @@ High-code assets (`classes`, `triggers`, `timer`, `scheduleJob`, `pagecomponent`
    - Apply the English artifact rule to the source and rendered custom page, including dynamic UI messages. Keep data bindings and existing API names unchanged.
    - `nphub create plugin <Name>` aliases `pagecomponent` and normalizes CamelCase/snake_case names into kebab-case directories under `frontend/pagecomponents/<kebab-name>/`. `publish pagecomponent` uploads pre-built Vue UMD bundles to `devconsole-svc` (`/custom/pc/1.0/post/*CustomComp`) without requiring Node/npm at CLI runtime; preview bindings with `nphub bind pagecomponent --dry-run`.
    - `customPage` reads live page metadata first, serializes `pageContent` and `canvasStyleData` as JSON strings inside the `lightning-devconsole` envelope while keeping `compList` as `{ id, compUniName }` objects, and verifies integrity via `nphub verify injectionPage` (`stale_component_reference` check). Client scripts live strictly under `frontend/scripts/<objectApi>/<name>/`.
-   - Keep existing `frontend/components` layouts. Preview component sources with `package pagecomponent <name> . --dry-run`. Both page and component versioned inserts can change IDs. Use the readback ID and inspect customPageReferences before rebinding.
-   - Use `create html <name> .` and edit html/<name>/index.html. Confirm the iframeComponent setting matches a catalog host accepting propObj.src before `publish html <name> .`. Publication uploads a managed static HTML resource, then creates or updates the companion page. Deleting the HTML file leaves the page in place.
+   - Publish designer metadata with the source and bundle. Use static componentInfo, propObj, events and style in the entry Vue data function or supply explicit vueData in config.json. Verify the returned vueData, name, version and palette entry. Test a fresh designer load and drag without persisting test nodes. After an authorized save, verify the same page ID, references and layout on reload.
+   - Preserve the complete component folder. Use <folder>.vue or index.vue without duplicating the entry. Build one UMD bundle with its child components and styles. Inspect the dry-run manifest for missing or private files. Verify every path and file body in the saved compContentVue JSON map under plugins/<folder>/ and check the File Tree, main file, child files, styles and rendered interactions. Keep legacy single-file source as text. Never register imported dialogs separately.
+   - Keep existing `frontend/components` layouts. Preview component sources with `package pagecomponent <name> . --dry-run`. For existing assets, read the page and component by ID before writing. Confirm the target organization, API name, unique component name, current revision and page binding. Use `nphub update pagecomponent <name> .` with the saved ID and version in config.json. Never create a replacement when an update fails. Use `nphub update customPage . <id> @page.json` with the current renderVersion. Preserve layout and other bindings. Check both IDs remain unchanged, revisions advance, and the Vue source and bundle match readback. Inspect customPageReferences and run `nphub verify injectionPage . <pageApi> --expected-component <name> --expected-component-id <id> --expected-component-version <version>`. Check the authenticated versioned script against the local bundle. Stop on an unsupported receiver, conflict, missing record or unknown outcome. Never retry a write without readback.
+   - After native HTML publication or restoration run `verify html <name> .` and check the returned environment, IDs, revision, byte count and delivery source. A mongo-fallback response means the requested file was unavailable or invalid. Retry the read once to check repair. Never change storage mode or republish to hide a failed check. Keep login credentials and record details out of HTML. Use the trusted host for approved aggregate reads and distinguish samples from live counts.
+   - For a new HTML component in Developer Console, use `create html <name> . --native`, then edit html/<name>/index.html and run `publish html <name> .`. Keep mode native. Verify the selected environment, the unique component-iframe host, the HTML ID and version, the <name>_page ID and the live frame. Never create replacements on a binding error.
+   - Use `get html . --native`, `detail html <name> . --native`, `history html <name> .` and `restore html <name> <historyId> .`. Verify the restored source and companion page. Restore changes the remote resource only. Pull into a clean directory with `pull html <name> .` and compare before further edits. Use English artifacts. Do not send source to external assistants.
+   - For legacy static HTML, use `create html <name> .` and edit html/<name>/index.html. Confirm the iframeComponent setting matches a catalog host accepting propObj.src before `publish html <name> .`. Publication uploads a managed static HTML resource, then creates or updates the companion page. Deleting the HTML file leaves the page in place.
    - Use `getList scheduleJob .` for timer candidates and `get scheduleJob .` for existing bindings. Use the job ID for detail, update and delete. Re-list after saving.
    - Query `get systemLog . info` or `get systemLog . error` with optional JSON filters. Let the CLI construct the authenticated envelope and pagination.
    - Use `get script .` for management pages, including disabled scripts. Use `detail script . <id>` before enable, disable or delete. Publish local files with `publish script Case/Demo .` after completing the binding in config.json. Record the confirmed script ID before republishing.
